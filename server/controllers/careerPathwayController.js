@@ -610,24 +610,14 @@ function evaluateCourseRequirements(course, student) {
     }
   }
 
-  // 10. Free-text additional requirements are configured requirements, not open entry
-  const hasStructuredRequirements =
-    qualificationTypes.length > 0 ||
-    qualificationNames.length > 0 ||
-    acceptedAwardingBodies.length > 0 ||
-    hasGpaReq ||
-    hasFieldReqs ||
-    hasCreditsReq ||
-    hasQualificationLevelReq ||
-    hasOLReqs ||
-    hasALReqs;
-
-  if (!hasStructuredRequirements) {
-    const additionalRequirements =
-      typeof req.otherRequirements === "string" ? req.otherRequirements.trim() : "";
-    if (additionalRequirements) {
-      acc.apply(eligibleResult([`Additional requirement: ${additionalRequirements}`]));
-    }
+  // 10. Unverified free-text additional requirements always require manual verification
+  // and must never be ignored or automatically produce ELIGIBLE.
+  const additionalRequirements =
+    typeof req.otherRequirements === "string" ? req.otherRequirements.trim() : "";
+  if (additionalRequirements) {
+    acc.apply(
+      needsInformationResult(`Manual verification required: ${additionalRequirements}`)
+    );
   }
 
   const result = acc.result();

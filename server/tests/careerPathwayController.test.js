@@ -1477,7 +1477,7 @@ test("course requirements status distinguishes open entry, configured, and missi
   );
 });
 
-test("free-text additional requirements are configured, not missing or automatic open entry", () => {
+test("free-text additional requirements require manual verification and never auto-qualify", () => {
   const course = makeCourse({
     name: "Interview Course",
     awardLevel: "Certificate",
@@ -1491,12 +1491,17 @@ test("free-text additional requirements are configured, not missing or automatic
   const result = evaluateCourseRequirements(course, {
     currentQualification: "O/L",
   });
-  assert.equal(result.outcome, OUTCOMES.ELIGIBLE);
+  assert.equal(result.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.equal(result.isMatch, false);
   assert.equal(
     result.requirementsStatus,
     REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
   );
-  assert.ok(result.reasons.some((reason) => reason.includes("Interview required")));
+  assert.ok(
+    result.missingInformation.some((msg) =>
+      msg.includes("Manual verification required: Interview required")
+    )
+  );
 });
 
 test("controller distinguishes explicit open entry from missing requirements", async () => {
@@ -2174,4 +2179,89 @@ test("postgraduate award levels are supported as eligible next-step pathways", a
   } finally {
     restore();
   }
+});
+
+test("free-text otherRequirements alongside passing structured requirements yields NEEDS_INFORMATION", async () => {
+  const hnd = makeCourse({
+    name: "HND in Computing",
+    awardLevel: "HND",
+    entryRequirements: {
+      alStream: "Any",
+      alPasses: 2,
+      otherRequirements: "Pass in Mathematics at O/L",
+    },
+  });
+
+  const restore = stubCourseFind([hnd]);
+  try {
+    const res = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 2,
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.count, 0);
+    assert.equal(res.body.nextStep.length, 0);
+    assert.equal(res.body.needsInformation.length, 1);
+    assert.equal(res.body.needsInformation[0].name, "HND in Computing");
+    assert.ok(
+      res.body.needsInformation[0].missingInformation.includes(
+        "Manual verification required: Pass in Mathematics at O/L"
+      )
+    );
+    assert.equal(res.body.allLevels[0].eligibilityStatus, OUTCOMES.NEEDS_INFORMATION);
+  } finally {
+    restore();
+  }
+});
+
+test("failing structured requirements remain NOT_ELIGIBLE even when otherRequirements is present", () => {
+  const hnd = makeCourse({
+    name: "HND in Computing",
+    awardLevel: "HND",
+    entryRequirements: {
+      alStream: "Any",
+      alPasses: 2,
+      otherRequirements: "Pass in Mathematics at O/L",
+    },
+  });
+
+  const result = evaluateCourseRequirements(hnd, {
+    currentQualification: "A/L",
+    alStream: "Commerce",
+    alPasses: 1,
+  });
+
+  assert.equal(result.outcome, OUTCOMES.NOT_ELIGIBLE);
+  assert.equal(result.isMatch, false);
+});
+
+test("whitespace-only or empty otherRequirements does not trigger manual verification", () => {
+  const blankOtherOnly = makeCourse({
+    name: "Blank Other",
+    awardLevel: "Certificate",
+    entryRequirements: { otherRequirements: "   " },
+  });
+  assert.equal(
+    getRequirementsStatus(blankOtherOnly),
+    REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+  );
+
+  const structuredWithBlankOther = makeCourse({
+    name: "Structured With Blank Other",
+    awardLevel: "HND",
+    entryRequirements: {
+      alStream: "Any",
+      alPasses: 2,
+      otherRequirements: "   ",
+    },
+  });
+  const result = evaluateCourseRequirements(structuredWithBlankOther, {
+    currentQualification: "A/L",
+    alStream: "Any",
+    alPasses: 2,
+  });
+  assert.equal(result.outcome, OUTCOMES.ELIGIBLE);
+  assert.equal(result.isMatch, true);
 });
