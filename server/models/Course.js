@@ -13,6 +13,8 @@ const AWARD_LEVELS = [
 
 const QUALIFICATION_TYPES = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
 
+const MINIMUM_QUALIFICATIONS = ["O/L", "A/L", "Diploma", "HND", "Bachelor", null];
+
 const AL_STREAMS = [
   "Arts",
   "Commerce",
@@ -61,6 +63,12 @@ const entryRequirementsSchema = new mongoose.Schema(
       type: [String],
       enum: QUALIFICATION_TYPES,
       default: [],
+    },
+    // Explicit minimum prior qualification level accepted (e.g. "A/L" accepts A/L and above)
+    minimumQualification: {
+      type: String,
+      enum: MINIMUM_QUALIFICATIONS,
+      default: null,
     },
     // Specific qualification names accepted (e.g. ["Pearson HND", "SLIATE HND"])
     qualificationNames: {
@@ -240,6 +248,7 @@ const Course = mongoose.model("Course", courseSchema);
 
 Course.AWARD_LEVELS = AWARD_LEVELS;
 Course.QUALIFICATION_TYPES = QUALIFICATION_TYPES;
+Course.MINIMUM_QUALIFICATIONS = MINIMUM_QUALIFICATIONS;
 Course.AL_STREAMS = AL_STREAMS;
 Course.FIELDS_OF_STUDY = FIELDS_OF_STUDY;
 Course.MEDIUM_OF_INSTRUCTION = MEDIUM_OF_INSTRUCTION;

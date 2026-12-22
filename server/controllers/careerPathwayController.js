@@ -12,6 +12,16 @@ const REQUIREMENTS_STATUS = {
   REQUIREMENTS_MISSING: "REQUIREMENTS_MISSING",
 };
 
+const QUALIFICATION_RANK = {
+  "O/L": 0,
+  "A/L": 1,
+  "Diploma": 2,
+  "HND": 3,
+  "Bachelor": 4,
+};
+
+const HIGHER_ED_QUALIFICATIONS = new Set(["Diploma", "HND", "Bachelor"]);
+
 function mergeOutcome(current, next) {
   if (current === OUTCOMES.NOT_ELIGIBLE || next === OUTCOMES.NOT_ELIGIBLE) {
     return OUTCOMES.NOT_ELIGIBLE;
@@ -130,32 +140,11 @@ function createAccumulator() {
 }
 
 /**
- * Evaluate O/L admission conditions.
- * Missing or invalid information produces NEEDS_INFORMATION, never success.
+ * Evaluate mandatory O/L subject prerequisites.
+ * Never bypassed by higher qualifications.
  */
-function evaluateOLRequirements(req, student) {
+function evaluateOLMandatorySubjects(req, student) {
   const acc = createAccumulator();
-
-  if (req.olPasses != null) {
-    const rawPasses = student.olPasses;
-    const userPasses = toFiniteNumber(rawPasses);
-    const isMissing =
-      rawPasses === null ||
-      rawPasses === undefined ||
-      rawPasses === "" ||
-      userPasses == null ||
-      userPasses < 0 ||
-      userPasses > 9;
-
-    if (isMissing) {
-      acc.apply(needsInformationResult("O/L pass count is required"));
-    } else if (userPasses < req.olPasses) {
-      acc.apply(notEligibleResult());
-    } else {
-      acc.apply(eligibleResult([`${req.olPasses}+ O/L passes`]));
-    }
-  }
-
   const mandatorySubjects = Array.isArray(req.olMandatorySubjects)
     ? req.olMandatorySubjects.map(normalizeSubject).filter(Boolean)
     : [];
@@ -184,10 +173,42 @@ function evaluateOLRequirements(req, student) {
 }
 
 /**
+ * Evaluate O/L admission conditions.
+ * Missing or invalid information produces NEEDS_INFORMATION, never success.
+ */
+function evaluateOLRequirements(req, student) {
+  const acc = createAccumulator();
+
+  if (req.olPasses != null) {
+    const rawPasses = student.olPasses;
+    const userPasses = toFiniteNumber(rawPasses);
+    const isMissing =
+      rawPasses === null ||
+      rawPasses === undefined ||
+      rawPasses === "" ||
+      userPasses == null ||
+      userPasses < 0 ||
+      userPasses > 9;
+
+    if (isMissing) {
+      acc.apply(needsInformationResult("O/L pass count is required"));
+    } else if (userPasses < req.olPasses) {
+      acc.apply(notEligibleResult());
+    } else {
+      acc.apply(eligibleResult([`${req.olPasses}+ O/L passes`]));
+    }
+  }
+
+  acc.apply(evaluateOLMandatorySubjects(req, student));
+
+  return acc.result();
+}
+
+/**
  * Evaluate A/L admission conditions.
  * Missing or invalid information produces NEEDS_INFORMATION, never success.
  */
-function evaluateALRequirements(req, student) {
+function evaluateALRequirements(req, student, { skipPasses = false } = {}) {
   const acc = createAccumulator();
 
   if (req.alStream && canonicalStream(req.alStream) !== "any") {
@@ -200,7 +221,7 @@ function evaluateALRequirements(req, student) {
     }
   }
 
-  if (req.alPasses != null) {
+  if (!skipPasses && req.alPasses != null) {
     const rawPasses = student.alPasses;
     const userPasses = toFiniteNumber(rawPasses);
     const isMissing =
@@ -278,6 +299,21 @@ function evaluateQualificationTypeRequirement(acceptedTypes, currentQualificatio
     return notEligibleResult();
   }
   return eligibleResult([`Accepts ${currentQualification}`]);
+}
+
+function evaluateMinimumQualificationRequirement(
+  minimumQualification,
+  currentQualification
+) {
+  if (!minimumQualification) {
+    return eligibleResult();
+  }
+  const minRank = QUALIFICATION_RANK[minimumQualification];
+  const studentRank = QUALIFICATION_RANK[currentQualification];
+  if (minRank == null || studentRank == null || studentRank < minRank) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`Meets minimum qualification (${minimumQualification})`]);
 }
 
 function evaluateQualificationNameRequirement(acceptedNames, rawName) {
@@ -432,6 +468,7 @@ function hasConfiguredRequirements(req) {
   if (!req) return false;
   return (
     (Array.isArray(req.qualificationTypes) && req.qualificationTypes.length > 0) ||
+    Boolean(req.minimumQualification) ||
     (Array.isArray(req.qualificationNames) && req.qualificationNames.length > 0) ||
     (Array.isArray(req.acceptedAwardingBodies) &&
       req.acceptedAwardingBodies.length > 0) ||
@@ -527,8 +564,23 @@ function evaluateCourseRequirements(course, student) {
   const hasGpaReq = req.gpa != null;
   const hasCreditsReq = req.minCredits != null;
   const hasQualificationLevelReq = acceptedQualificationLevels.length > 0;
+  const isHigherEdStudent = HIGHER_ED_QUALIFICATIONS.has(currentQualification);
+  const hasLowerLevelEntryPath =
+    (currentQualification === "O/L" &&
+      (hasOLReqs || qualificationTypes.includes("O/L"))) ||
+    (currentQualification === "A/L" &&
+      (hasALReqs || qualificationTypes.includes("A/L")));
 
-  // 1. Qualification type
+  // 1. Minimum qualification & qualification type
+  if (req.minimumQualification) {
+    acc.apply(
+      evaluateMinimumQualificationRequirement(
+        req.minimumQualification,
+        currentQualification
+      )
+    );
+  }
+
   if (qualificationTypes.length > 0) {
     acc.apply(
       evaluateQualificationTypeRequirement(qualificationTypes, currentQualification)
@@ -553,9 +605,13 @@ function evaluateCourseRequirements(course, student) {
     );
   }
 
-  // 4. GPA
+  // 4. GPA (applicable only to higher-education qualifications)
   if (hasGpaReq) {
-    acc.apply(evaluateGPARequirement(req.gpa, gpa));
+    if (isHigherEdStudent) {
+      acc.apply(evaluateGPARequirement(req.gpa, gpa));
+    } else if (!hasLowerLevelEntryPath) {
+      acc.apply(notEligibleResult());
+    }
   }
 
   // 5. Field of study
@@ -563,9 +619,13 @@ function evaluateCourseRequirements(course, student) {
     acc.apply(evaluateFieldRequirement(resolveAcceptedFields(req), fieldOfStudy));
   }
 
-  // 6. Credit value
+  // 6. Credit value (applicable only to higher-education qualifications)
   if (hasCreditsReq) {
-    acc.apply(evaluateCreditsRequirement(req.minCredits, credits));
+    if (isHigherEdStudent) {
+      acc.apply(evaluateCreditsRequirement(req.minCredits, credits));
+    } else if (!hasLowerLevelEntryPath) {
+      acc.apply(notEligibleResult());
+    }
   }
 
   // 7. Qualification level
@@ -578,21 +638,24 @@ function evaluateCourseRequirements(course, student) {
     );
   }
 
-  // 8. O/L requirements
+  // 8. O/L requirements (mandatory O/L subjects are never bypassed by higher qualifications)
   if (hasOLReqs) {
     if (currentQualification === "O/L") {
       acc.apply(evaluateOLRequirements(req, student));
     } else {
-      // Higher qualifications over-qualify for O/L entry conditions
-      acc.apply(
-        eligibleResult([
-          `${currentQualification} holder — eligible for entry-level course`,
-        ])
-      );
+      if (req.olPasses != null) {
+        acc.apply(
+          eligibleResult([
+            `${currentQualification} holder satisfies ${req.olPasses}+ O/L passes`,
+          ])
+        );
+      }
+      acc.apply(evaluateOLMandatorySubjects(req, student));
     }
   }
 
-  // 9. A/L requirements
+  // 9. A/L requirements (mandatory subjects/streams are never bypassed; pass count only
+  // bypassed when the course explicitly accepts the student's higher qualification)
   if (hasALReqs) {
     if (currentQualification === "A/L") {
       acc.apply(evaluateALRequirements(req, student));
@@ -605,8 +668,17 @@ function evaluateCourseRequirements(course, student) {
         acc.apply(notEligibleResult());
       }
     } else {
-      // Higher qualifications over-qualify for A/L entry conditions
-      acc.apply(eligibleResult([`${currentQualification} holder accepted`]));
+      const explicitlyAcceptsHigherQual =
+        qualificationTypes.includes(currentQualification) ||
+        qualificationTypes.includes("Any") ||
+        (Boolean(req.minimumQualification) &&
+          (QUALIFICATION_RANK[currentQualification] ?? -1) >=
+            (QUALIFICATION_RANK[req.minimumQualification] ?? Infinity));
+      acc.apply(
+        evaluateALRequirements(req, student, {
+          skipPasses: explicitlyAcceptsHigherQual,
+        })
+      );
     }
   }
 

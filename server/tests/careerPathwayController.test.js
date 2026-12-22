@@ -253,7 +253,11 @@ test("eligible pathways are matched regardless of strict award-level progression
     makeCourse({
       name: "HND in Computing",
       awardLevel: "HND",
-      entryRequirements: { alStream: "Any", alPasses: 2 },
+      entryRequirements: {
+        minimumQualification: "A/L",
+        alStream: "Any",
+        alPasses: 2,
+      },
     }),
     makeCourse({
       name: "BSc (Hons) Information Technology Top-Up",
@@ -482,19 +486,9 @@ test("O/L requirements are enforced when a course also has explicit acceptance r
 test("additional configured requirements are not skipped for O/L applicants", async () => {
   const courses = [
     makeCourse({
-      name: "O/L Course With GPA",
-      awardLevel: "Certificate",
-      entryRequirements: { olPasses: 5, gpa: 2.0 },
-    }),
-    makeCourse({
       name: "O/L Course With Field",
       awardLevel: "Certificate",
       entryRequirements: { olPasses: 5, requiredField: "Science" },
-    }),
-    makeCourse({
-      name: "Explicit O/L Course With GPA",
-      awardLevel: "Certificate",
-      entryRequirements: { qualificationTypes: ["O/L"], olPasses: 5, gpa: 2.0 },
     }),
     makeCourse({
       name: "Explicit O/L Course With Named Qualification",
@@ -509,7 +503,7 @@ test("additional configured requirements are not skipped for O/L applicants", as
 
   const restore = stubCourseFind(courses);
   try {
-    // Missing required GPA/field must not be treated as satisfied
+    // Missing required field/qualification name must not be treated as satisfied
     const missingAdditional = await callMatch({
       currentQualification: "O/L",
       olPasses: 6,
@@ -522,16 +516,10 @@ test("additional configured requirements are not skipped for O/L applicants", as
       currentQualification: "O/L",
       olPasses: 6,
       olMandatorySubjects: [],
-      gpa: 2.5,
       fieldOfStudy: "Science",
     });
-    assert.equal(satisfied.body.count, 3);
-    assert.equal(
-      satisfied.body.courses.some(
-        (c) => c.name === "Explicit O/L Course With Named Qualification"
-      ),
-      false
-    );
+    assert.equal(satisfied.body.count, 1);
+    assert.equal(satisfied.body.courses[0].name, "O/L Course With Field");
   } finally {
     restore();
   }
@@ -1170,9 +1158,9 @@ test("O/L and A/L evaluation returns all three outcomes", () => {
 
 test("fallback suggestions exclude courses that need more information", async () => {
   const suggestion = makeCourse({
-    name: "Foundation With GPA",
+    name: "Foundation With Field",
     awardLevel: "Foundation",
-    entryRequirements: { olPasses: 5, gpa: 2.0 },
+    entryRequirements: { olPasses: 5, requiredField: "Science" },
   });
 
   const restore = stubCourseFind([], [suggestion]);
@@ -1189,7 +1177,7 @@ test("fallback suggestions exclude courses that need more information", async ()
       currentQualification: "O/L",
       olPasses: 6,
       olMandatorySubjects: [],
-      gpa: 2.5,
+      fieldOfStudy: "Science",
     });
     assert.equal(eligible.body.count, 0);
     assert.equal(eligible.body.suggestions.length, 1);
@@ -1198,11 +1186,12 @@ test("fallback suggestions exclude courses that need more information", async ()
   }
 });
 
-test("unified evaluation checks GPA and field alongside A/L requirements", () => {
+test("unified evaluation checks GPA and field alongside A/L requirements for higher-ed entrants", () => {
   const course = makeCourse({
     name: "HND Business Management",
     awardLevel: "HND",
     entryRequirements: {
+      qualificationTypes: ["A/L", "Diploma"],
       alStream: "Commerce",
       alPasses: 2,
       gpa: 2.0,
@@ -1210,52 +1199,50 @@ test("unified evaluation checks GPA and field alongside A/L requirements", () =>
     },
   });
 
-  const eligible = evaluateCourseRequirements(course, {
+  // A/L student is not asked for GPA, only A/L and field
+  const alEligible = evaluateCourseRequirements(course, {
     currentQualification: "A/L",
     alStream: "Commerce",
     alPasses: 2,
-    gpa: 2.5,
     fieldOfStudy: "Business / Management",
   });
-  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
-  assert.ok(eligible.reasons.includes("Commerce stream"));
-  assert.ok(eligible.reasons.includes("2+ A/L passes"));
-  assert.ok(eligible.reasons.includes("GPA 2.5 meets 2 minimum"));
-  assert.ok(eligible.reasons.includes("Business / Management background accepted"));
+  assert.equal(alEligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(alEligible.reasons.includes("Commerce stream"));
+  assert.ok(alEligible.reasons.includes("2+ A/L passes"));
+  assert.ok(alEligible.reasons.includes("Business / Management background accepted"));
 
-  const missing = evaluateCourseRequirements(course, {
-    currentQualification: "A/L",
+  // Diploma entrant still must satisfy GPA, field, and A/L stream prerequisite
+  const diplomaMissing = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
     alStream: "Commerce",
-    alPasses: 2,
   });
-  assert.equal(missing.outcome, OUTCOMES.NEEDS_INFORMATION);
-  assert.ok(missing.missingInformation.includes("GPA is required"));
-  assert.ok(missing.missingInformation.includes("Field of study is required"));
+  assert.equal(diplomaMissing.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(diplomaMissing.missingInformation.includes("GPA is required"));
+  assert.ok(diplomaMissing.missingInformation.includes("Field of study is required"));
 
   const lowGpa = evaluateCourseRequirements(course, {
-    currentQualification: "A/L",
+    currentQualification: "Diploma",
     alStream: "Commerce",
-    alPasses: 2,
     gpa: 1.5,
     fieldOfStudy: "Business / Management",
   });
   assert.equal(lowGpa.outcome, OUTCOMES.NOT_ELIGIBLE);
 
   const wrongField = evaluateCourseRequirements(course, {
-    currentQualification: "A/L",
+    currentQualification: "Diploma",
     alStream: "Commerce",
-    alPasses: 2,
     gpa: 2.5,
     fieldOfStudy: "Engineering",
   });
   assert.equal(wrongField.outcome, OUTCOMES.NOT_ELIGIBLE);
 });
 
-test("unified evaluation checks accepted fields and GPA alongside O/L requirements", () => {
+test("unified evaluation checks accepted fields alongside O/L requirements without asking O/L for GPA", () => {
   const course = makeCourse({
     name: "Diploma in Science",
     awardLevel: "Diploma",
     entryRequirements: {
+      qualificationTypes: ["O/L", "Diploma"],
       olPasses: 6,
       acceptedFields: ["Science"],
       gpa: 2.0,
@@ -1265,7 +1252,6 @@ test("unified evaluation checks accepted fields and GPA alongside O/L requiremen
   const eligible = evaluateCourseRequirements(course, {
     currentQualification: "O/L",
     olPasses: 6,
-    gpa: 2.5,
     fieldOfStudy: "Science",
   });
   assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
@@ -1277,13 +1263,12 @@ test("unified evaluation checks accepted fields and GPA alongside O/L requiremen
     olPasses: 6,
   });
   assert.equal(missing.outcome, OUTCOMES.NEEDS_INFORMATION);
-  assert.ok(missing.missingInformation.includes("GPA is required"));
+  assert.ok(!missing.missingInformation.includes("GPA is required"));
   assert.ok(missing.missingInformation.includes("Field of study is required"));
 
   const wrongField = evaluateCourseRequirements(course, {
     currentQualification: "O/L",
     olPasses: 6,
-    gpa: 2.5,
     fieldOfStudy: "Business / Management",
   });
   assert.equal(wrongField.outcome, OUTCOMES.NOT_ELIGIBLE);
@@ -1322,7 +1307,7 @@ test("requiredField remains enforced when acceptedFields is only the Any default
   assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
 });
 
-test("higher qualifications over-qualify for O/L requirements but still need GPA and field", () => {
+test("higher qualifications do not bypass mandatory O/L subjects and still need GPA and field", () => {
   const course = makeCourse({
     name: "Diploma in IT",
     awardLevel: "Diploma",
@@ -1334,8 +1319,17 @@ test("higher qualifications over-qualify for O/L requirements but still need GPA
     },
   });
 
+  const missingSubject = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    gpa: 2.5,
+    fieldOfStudy: "IT / Computing",
+  });
+  assert.equal(missingSubject.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingSubject.missingInformation.includes("O/L subjects are required"));
+
   const eligible = evaluateCourseRequirements(course, {
     currentQualification: "Diploma",
+    olMandatorySubjects: ["Mathematics"],
     gpa: 2.5,
     fieldOfStudy: "IT / Computing",
   });
@@ -1347,9 +1341,11 @@ test("higher qualifications over-qualify for O/L requirements but still need GPA
   assert.equal(missing.outcome, OUTCOMES.NEEDS_INFORMATION);
   assert.ok(missing.missingInformation.includes("GPA is required"));
   assert.ok(missing.missingInformation.includes("Field of study is required"));
+  assert.ok(missing.missingInformation.includes("O/L subjects are required"));
 
   const wrongField = evaluateCourseRequirements(course, {
     currentQualification: "Diploma",
+    olMandatorySubjects: ["Mathematics"],
     gpa: 2.5,
     fieldOfStudy: "Engineering",
   });
@@ -1365,7 +1361,6 @@ test("explicit acceptance rules do not bypass other configured requirements", ()
       qualificationNames: ["General Certificate"],
       alStream: "Commerce",
       alPasses: 2,
-      gpa: 2.0,
       acceptedFields: ["Business / Management"],
     },
   });
@@ -1375,7 +1370,6 @@ test("explicit acceptance rules do not bypass other configured requirements", ()
     qualificationName: "General Certificate",
     alStream: "Commerce",
     alPasses: 2,
-    gpa: 2.5,
     fieldOfStudy: "Business / Management",
   });
   assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
@@ -1383,24 +1377,21 @@ test("explicit acceptance rules do not bypass other configured requirements", ()
   assert.ok(eligible.reasons.includes("Recognizes General Certificate"));
   assert.ok(eligible.reasons.includes("Commerce stream"));
   assert.ok(eligible.reasons.includes("2+ A/L passes"));
-  assert.ok(eligible.reasons.includes("GPA 2.5 meets 2 minimum"));
 
-  const missingNameAndGpa = evaluateCourseRequirements(course, {
+  const missingNameAndField = evaluateCourseRequirements(course, {
     currentQualification: "A/L",
     alStream: "Commerce",
     alPasses: 2,
-    fieldOfStudy: "Business / Management",
   });
-  assert.equal(missingNameAndGpa.outcome, OUTCOMES.NEEDS_INFORMATION);
-  assert.ok(missingNameAndGpa.missingInformation.includes("Qualification name is required"));
-  assert.ok(missingNameAndGpa.missingInformation.includes("GPA is required"));
+  assert.equal(missingNameAndField.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingNameAndField.missingInformation.includes("Qualification name is required"));
+  assert.ok(missingNameAndField.missingInformation.includes("Field of study is required"));
 
   const wrongStream = evaluateCourseRequirements(course, {
     currentQualification: "A/L",
     qualificationName: "General Certificate",
     alStream: "Science",
     alPasses: 2,
-    gpa: 2.5,
     fieldOfStudy: "Business / Management",
   });
   assert.equal(wrongStream.outcome, OUTCOMES.NOT_ELIGIBLE);
@@ -1450,8 +1441,15 @@ test("course requirements status distinguishes open entry, configured, and missi
     getRequirementsStatus(gpaCourse),
     REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
   );
-  const gpaResult = evaluateCourseRequirements(gpaCourse, {
+  // O/L student cannot satisfy GPA-only higher-ed requirement
+  const olResult = evaluateCourseRequirements(gpaCourse, {
     currentQualification: "O/L",
+  });
+  assert.equal(olResult.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  // Diploma student without GPA gets NEEDS_INFORMATION
+  const gpaResult = evaluateCourseRequirements(gpaCourse, {
+    currentQualification: "Diploma",
   });
   assert.equal(gpaResult.outcome, OUTCOMES.NEEDS_INFORMATION);
   assert.equal(
@@ -1863,7 +1861,10 @@ test("nextStep contains eligible higher-level courses while allLevels includes e
     makeCourse({
       name: "Bachelor Needs Info",
       awardLevel: "Bachelor",
-      entryRequirements: { gpa: 3.0, acceptedFields: ["IT / Computing"] },
+      entryRequirements: {
+        alStream: "Science",
+        alMandatorySubjects: ["Combined Mathematics"],
+      },
     }),
     makeCourse({
       name: "Diploma Not Eligible",
@@ -2024,7 +2025,11 @@ test("Bachelor fallback suggestions exclude unrelated lower-level courses and in
     makeCourse({
       name: "HND in Computing",
       awardLevel: "HND",
-      entryRequirements: { alStream: "Any", alPasses: 2 },
+      entryRequirements: {
+        minimumQualification: "A/L",
+        alStream: "Any",
+        alPasses: 2,
+      },
     }),
     makeCourse({
       name: "Postgraduate Diploma in IT",
@@ -2117,7 +2122,11 @@ test("A/L fallback suggestions exclude Foundation and Certificate lower-level co
     makeCourse({
       name: "HND in Computing",
       awardLevel: "HND",
-      entryRequirements: { alStream: "Any", alPasses: 2 },
+      entryRequirements: {
+        minimumQualification: "A/L",
+        alStream: "Any",
+        alPasses: 2,
+      },
     }),
   ];
 
@@ -2264,4 +2273,100 @@ test("whitespace-only or empty otherRequirements does not trigger manual verific
   });
   assert.equal(result.outcome, OUTCOMES.ELIGIBLE);
   assert.equal(result.isMatch, true);
+});
+
+test("minimumQualification enforces minimum entry level and rejects lower qualifications", () => {
+  const course = makeCourse({
+    name: "HND in Software Engineering",
+    awardLevel: "HND",
+    entryRequirements: {
+      minimumQualification: "A/L",
+      alPasses: 2,
+    },
+  });
+
+  assert.equal(
+    getRequirementsStatus(course),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+
+  const ol = evaluateCourseRequirements(course, {
+    currentQualification: "O/L",
+    olPasses: 9,
+  });
+  assert.equal(ol.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const al = evaluateCourseRequirements(course, {
+    currentQualification: "A/L",
+    alPasses: 2,
+  });
+  assert.equal(al.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(al.reasons.includes("Meets minimum qualification (A/L)"));
+
+  const diploma = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+  });
+  assert.equal(diploma.outcome, OUTCOMES.ELIGIBLE);
+});
+
+test("higher qualifications do not bypass mandatory A/L stream or subject prerequisites", () => {
+  const engineering = makeCourse({
+    name: "BSc (Hons) Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 2,
+      alMandatorySubjects: ["Combined Mathematics"],
+      alSubjectCombinations: [["Combined Mathematics", "Physics"]],
+    },
+  });
+
+  const diplomaWithoutAL = evaluateCourseRequirements(engineering, {
+    currentQualification: "Diploma",
+    gpa: 3.5,
+    fieldOfStudy: "IT / Computing",
+  });
+  assert.equal(diplomaWithoutAL.outcome, OUTCOMES.NEEDS_INFORMATION);
+
+  const diplomaWrongStream = evaluateCourseRequirements(engineering, {
+    currentQualification: "Diploma",
+    alStream: "Commerce",
+    alPasses: 3,
+    alSubjects: ["Accounting", "Economics", "Business Studies"],
+  });
+  assert.equal(diplomaWrongStream.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const diplomaWithAL = evaluateCourseRequirements(engineering, {
+    currentQualification: "Diploma",
+    alStream: "Physical Science",
+    alPasses: 3,
+    alSubjects: ["Combined Mathematics", "Physics", "Chemistry"],
+  });
+  assert.equal(diplomaWithAL.outcome, OUTCOMES.ELIGIBLE);
+});
+
+test("O/L and A/L students cannot unlock GPA-only Bachelor courses even if gpa is sent", () => {
+  const bachelor = makeCourse({
+    name: "BSc in Computer Science",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      gpa: 2.0,
+      acceptedFields: ["Any"],
+    },
+  });
+
+  const ol = evaluateCourseRequirements(bachelor, {
+    currentQualification: "O/L",
+    olPasses: 6,
+  });
+  assert.equal(ol.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const alWithGpaSpoof = evaluateCourseRequirements(bachelor, {
+    currentQualification: "A/L",
+    alStream: "Physical Science",
+    alPasses: 1,
+    gpa: 2.0,
+    fieldOfStudy: "Any",
+  });
+  assert.equal(alWithGpaSpoof.outcome, OUTCOMES.NOT_ELIGIBLE);
 });
