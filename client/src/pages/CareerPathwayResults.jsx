@@ -7,6 +7,16 @@ import { sortAwardLevels } from "../utils/pathwaySorting";
 const CareerPathwayResults = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  let persistedState = null;
+  if (!location.state) {
+    try {
+      const raw = sessionStorage.getItem("careerPathwayResults");
+      if (raw) persistedState = JSON.parse(raw);
+    } catch {
+      persistedState = null;
+    }
+  }
+  const resolvedState = location.state || persistedState;
   const {
     results = [],
     nextStep,
@@ -17,7 +27,7 @@ const CareerPathwayResults = () => {
     needsInformation = [],
     suggestions = [],
     formData = {},
-  } = location.state || {};
+  } = resolvedState || {};
   const [activeCategory, setActiveCategory] = useState("recommended");
   const [selectedCourse, setSelectedCourse] = useState(null);
 
@@ -113,7 +123,7 @@ const CareerPathwayResults = () => {
   const getRecognitionLabel = (value, positive, negative) =>
     value === true ? positive : value === false ? negative : "Unverified";
 
-  if (!location.state) {
+  if (!resolvedState) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -331,12 +341,26 @@ const CareerPathwayResults = () => {
                             : course.description || "Relevant industry skills and certification pathways."}
                         </p>
 
-                        {/* Rating */}
-                        <div className="flex items-center gap-1.5 mb-4">
-                          <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-                          <span className="text-sm font-bold text-gray-900">4.7</span>
-                          <span className="text-xs font-medium text-gray-500">· Recommended pathway</span>
-                        </div>
+                        {/* Verified match / entry metadata */}
+                        {(course.matchedBecause?.length > 0 || course.awardingBody || course.studyMode) && (
+                          <div className="flex flex-wrap items-center gap-1.5 mb-4 text-xs font-medium text-gray-600">
+                            {course.awardingBody && (
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                                {course.awardingBody}
+                              </span>
+                            )}
+                            {course.studyMode && (
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                                {course.studyMode}
+                              </span>
+                            )}
+                            {course.matchedBecause?.[0] && (
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
+                                {course.matchedBecause[0]}
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                         {/* Bottom meta */}
                         <div className="mt-auto pt-4 border-t border-gray-100/80 flex items-center justify-between text-xs font-semibold text-gray-500">

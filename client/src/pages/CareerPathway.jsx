@@ -89,6 +89,7 @@ const commonQualificationNames = [
 const CareerPathway = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
   const [step, setStep] = useState(1);
   const [expandedStep, setExpandedStep] = useState(1);
   const [formData, setFormData] = useState({
@@ -136,6 +137,7 @@ const CareerPathway = () => {
 
   const handleFindCourses = async () => {
     setLoading(true);
+    setApiError("");
     try {
       const payload = {
         currentQualification: formData.currentQualification,
@@ -158,22 +160,30 @@ const CareerPathway = () => {
       }
 
       const res = await api.post("/career-pathway/match", payload);
-      navigate("/career-pathway/results", {
-        state: {
-          results: res.data.courses,
-          nextStep: res.data.nextStep,
-          recommendedNextSteps: res.data.recommendedNextSteps,
-          allEligible: res.data.allEligible,
-          alternativePathways: res.data.alternativePathways,
-          allLevels: res.data.allLevels,
-          needsInformation: res.data.needsInformation,
-          missingRequirements: res.data.missingRequirements,
-          suggestions: res.data.suggestions,
-          formData,
-        },
-      });
+      const resultState = {
+        results: res.data.courses,
+        nextStep: res.data.nextStep,
+        recommendedNextSteps: res.data.recommendedNextSteps,
+        allEligible: res.data.allEligible,
+        alternativePathways: res.data.alternativePathways,
+        allLevels: res.data.allLevels,
+        needsInformation: res.data.needsInformation,
+        missingRequirements: res.data.missingRequirements,
+        suggestions: res.data.suggestions,
+        formData,
+      };
+      try {
+        sessionStorage.setItem("careerPathwayResults", JSON.stringify(resultState));
+      } catch {
+        // Ignore storage quota errors
+      }
+      navigate("/career-pathway/results", { state: resultState });
     } catch (error) {
       console.error("Failed to match courses:", error);
+      setApiError(
+        error.response?.data?.message ||
+          "Unable to match courses right now. Please check your inputs and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -392,7 +402,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-3">Subjects Passed (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-3">Subjects Passed (Recommended — required by some courses)</label>
                           <div className="flex flex-wrap gap-2.5">
                             {olSubjects.map((subject) => {
                               const selected = formData.olMandatorySubjects.includes(subject);
@@ -439,7 +449,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-3">A/L Subjects Passed (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-3">A/L Subjects Passed (Recommended — required by some courses)</label>
                           <div className="flex flex-wrap gap-2.5">
                             {alSubjects.map((subject) => {
                               const selected = formData.alSubjects.includes(subject);
@@ -469,7 +479,7 @@ const CareerPathway = () => {
                     {["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(formData.currentQualification) && (
                       <div className="space-y-6">
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Name (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Name (Recommended — required by top-up courses)</label>
                           <AutocompleteInput
                             value={formData.qualificationName}
                             onChange={(val) => handleChange("qualificationName", val)}
@@ -490,7 +500,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-2">GPA (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">GPA (Required for GPA-based courses)</label>
                           <input
                             type="number"
                             step="0.01"
@@ -503,7 +513,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-2">Awarding Body (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Awarding Body (Required by some courses)</label>
                           <input
                             value={formData.awardingBody}
                             onChange={(e) => handleChange("awardingBody", e.target.value)}
@@ -512,7 +522,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-2">Credits (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Credits (Required by credit-gated courses)</label>
                           <input
                             type="number"
                             step="1"
@@ -524,7 +534,7 @@ const CareerPathway = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Level (Optional)</label>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Level (Required by SLQF/NVQ-gated courses)</label>
                           <input
                             value={formData.qualificationLevel}
                             onChange={(e) => handleChange("qualificationLevel", e.target.value)}
@@ -532,6 +542,12 @@ const CareerPathway = () => {
                             className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 bg-gray-50/50 focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all font-medium text-gray-900"
                           />
                         </div>
+                      </div>
+                    )}
+
+                    {apiError && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                        {apiError}
                       </div>
                     )}
 
