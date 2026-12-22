@@ -478,3 +478,37 @@ test("Integration: Campus submission -> Admin approval -> Verified PathwayRecomm
     Course.findById = origCourseFindById;
   }
 });
+
+test("Regression: Mongoose Course document with subdocument entryRequirements evaluates accurately", () => {
+  const { evaluateCourseRequirements } = require("../services/eligibilityEngine");
+  const doc = new Course({
+    name: "Certificate in English for Careers",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Certificate",
+    entryRequirements: { openEntry: true },
+  });
+
+  const openRes = evaluateCourseRequirements(doc, {
+    currentQualification: "O/L",
+    olPasses: 9,
+  });
+  assert.equal(openRes.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(openRes.reasons.includes("Open entry"));
+
+  const diplomaDoc = new Course({
+    name: "Diploma in Business Management",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Diploma",
+    entryRequirements: {
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics", "English"],
+    },
+  });
+
+  const olRes = evaluateCourseRequirements(diplomaDoc, {
+    currentQualification: "O/L",
+    olPasses: 9,
+    olMandatorySubjects: ["Mathematics", "English"],
+  });
+  assert.equal(olRes.outcome, OUTCOMES.ELIGIBLE);
+});

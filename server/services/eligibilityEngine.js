@@ -194,8 +194,13 @@ function hasALRequirements(req) {
  * Convert verified A/L pass conditions stored in free-text `otherRequirements`
  * into structured A/L entry requirements without inventing unverified rules.
  */
+function toPlainEntryRequirements(rawReq = {}) {
+  if (!rawReq || typeof rawReq !== "object") return {};
+  return typeof rawReq.toObject === "function" ? rawReq.toObject() : rawReq;
+}
+
 function normalizeEntryRequirements(rawReq = {}) {
-  const req = { ...rawReq };
+  const req = { ...toPlainEntryRequirements(rawReq) };
   if (hasALRequirements(req) || typeof req.otherRequirements !== "string") {
     return req;
   }
@@ -671,7 +676,7 @@ function hasConfiguredRequirements(req) {
  * - REQUIREMENTS_MISSING: administrator has not configured requirements
  */
 function getRequirementsStatus(course) {
-  const req = course.entryRequirements || {};
+  const req = toPlainEntryRequirements(course?.entryRequirements || {});
   if (req.openEntry === true) return REQUIREMENTS_STATUS.OPEN_ENTRY;
   if (hasConfiguredRequirements(req)) {
     return REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED;
@@ -695,8 +700,8 @@ function evaluateCourseRequirements(course, student) {
     qualificationLevel,
   } = student;
 
-  const req = normalizeEntryRequirements(course.entryRequirements || {});
-  const requirementsStatus = getRequirementsStatus({ ...course, entryRequirements: req });
+  const req = normalizeEntryRequirements(course?.entryRequirements || {});
+  const requirementsStatus = getRequirementsStatus({ entryRequirements: req });
 
   if (requirementsStatus === REQUIREMENTS_STATUS.OPEN_ENTRY) {
     return {
