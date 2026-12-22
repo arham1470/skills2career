@@ -25,6 +25,20 @@ const institutionSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // null = not verified; true/false only when supported by recognitionSource
+    ugcRecognized: {
+      type: Boolean,
+      default: null,
+    },
+    tvecRegistered: {
+      type: Boolean,
+      default: null,
+    },
+    recognitionSource: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     isActive: {
       type: Boolean,
       default: true,

@@ -487,3 +487,105 @@ test("normalizeLegacyCourse carries awarding body, credits and qualification lev
   assert.equal(defaults.entryRequirements.minCredits, null);
   assert.deepEqual(defaults.entryRequirements.acceptedQualificationLevels, []);
 });
+
+test("Course schema supports Sri Lankan education metadata with unverified defaults", () => {
+  for (const path of [
+    "ugcRecognized",
+    "tvecRegistered",
+    "recognitionSource",
+    "slqfLevel",
+    "nvqLevel",
+    "awardingBody",
+    "credits",
+    "mediumOfInstruction",
+    "studyMode",
+    "fees",
+  ]) {
+    assert.ok(Course.schema.path(path), `${path} should exist`);
+  }
+
+  const course = new Course({
+    name: "Metadata Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+  });
+  assert.equal(course.validateSync(), undefined);
+  assert.equal(course.ugcRecognized, null);
+  assert.equal(course.tvecRegistered, null);
+  assert.equal(course.recognitionSource, "");
+  assert.equal(course.slqfLevel, null);
+  assert.equal(course.nvqLevel, null);
+  assert.equal(course.awardingBody, "");
+  assert.equal(course.credits, null);
+  assert.deepEqual(course.mediumOfInstruction, []);
+  assert.equal(course.studyMode, null);
+  assert.equal(course.fees, "");
+
+  const verified = new Course({
+    name: "Verified Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+    ugcRecognized: true,
+    tvecRegistered: false,
+    recognitionSource: "https://example.edu/approved",
+    slqfLevel: 6,
+    nvqLevel: 5,
+    awardingBody: "Example University",
+    credits: 120,
+    mediumOfInstruction: ["English", "Sinhala"],
+    studyMode: "Hybrid",
+    fees: "LKR 250,000 per year",
+  });
+  assert.equal(verified.validateSync(), undefined);
+  assert.equal(verified.ugcRecognized, true);
+  assert.equal(verified.credits, 120);
+
+  const invalid = new Course({
+    name: "Invalid Metadata",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+    slqfLevel: 13,
+    nvqLevel: 8,
+    credits: -1,
+    mediumOfInstruction: ["French"],
+    studyMode: "Weekend",
+  });
+  const invalidError = invalid.validateSync();
+  assert.ok(invalidError.errors.slqfLevel);
+  assert.ok(invalidError.errors.nvqLevel);
+  assert.ok(invalidError.errors.credits);
+  assert.ok(
+    Object.keys(invalidError.errors).some((key) =>
+      key.startsWith("mediumOfInstruction")
+    )
+  );
+  assert.ok(invalidError.errors.studyMode);
+});
+
+test("Institution schema supports unverified recognition metadata", () => {
+  const Institution = require("../models/Institution");
+
+  assert.ok(Institution.schema.path("ugcRecognized"));
+  assert.ok(Institution.schema.path("tvecRegistered"));
+  assert.ok(Institution.schema.path("recognitionSource"));
+
+  const institution = new Institution({
+    name: "Example Institute",
+    location: "Colombo, Sri Lanka",
+  });
+  assert.equal(institution.validateSync(), undefined);
+  assert.equal(institution.ugcRecognized, null);
+  assert.equal(institution.tvecRegistered, null);
+  assert.equal(institution.recognitionSource, "");
+});
+
+test("seed data does not claim unsupported official recognition", () => {
+  const seedCourses = buildSeedCourses(makeInstitutions(10));
+  const seedNewCourses = buildSeedNewCourses(makeInstitutions(12));
+
+  for (const course of [...seedCourses, ...seedNewCourses]) {
+    assert.doesNotMatch(course.description || "", /UGC-approved|accredited/i);
+    assert.notEqual(course.ugcRecognized, true);
+    assert.notEqual(course.tvecRegistered, true);
+  }
+});

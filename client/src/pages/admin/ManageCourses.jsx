@@ -66,6 +66,16 @@ const fieldsOfStudy = [
 
 const entryTypes = ["Normal Entry", "Top-Up", "Final Year Entry", "Direct Entry"];
 
+const mediumOptions = ["English", "Sinhala", "Tamil"];
+
+const studyModes = [
+  "Full-time",
+  "Part-time",
+  "Online",
+  "Hybrid",
+  "Distance Learning",
+];
+
 const qualificationTypes = ["O/L", "A/L", "Diploma", "HND", "Bachelor"];
 
 const commonQualificationNames = [
@@ -112,6 +122,16 @@ const ManageCourses = () => {
     duration: "",
     entryType: "Normal Entry",
     entryRequirements: emptyEntryRequirements,
+    ugcRecognized: "",
+    tvecRegistered: "",
+    recognitionSource: "",
+    slqfLevel: "",
+    nvqLevel: "",
+    awardingBody: "",
+    credits: "",
+    mediumOfInstruction: [],
+    studyMode: "",
+    fees: "",
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -144,6 +164,16 @@ const ManageCourses = () => {
       duration: "",
       entryType: "Normal Entry",
       entryRequirements: { ...emptyEntryRequirements },
+      ugcRecognized: "",
+      tvecRegistered: "",
+      recognitionSource: "",
+      slqfLevel: "",
+      nvqLevel: "",
+      awardingBody: "",
+      credits: "",
+      mediumOfInstruction: [],
+      studyMode: "",
+      fees: "",
     });
     setShowModal(true);
   };
@@ -176,6 +206,26 @@ const ManageCourses = () => {
         requiredField: er.requiredField || "Any",
         otherRequirements: er.otherRequirements || "",
       },
+      ugcRecognized:
+        course.ugcRecognized === true
+          ? "true"
+          : course.ugcRecognized === false
+          ? "false"
+          : "",
+      tvecRegistered:
+        course.tvecRegistered === true
+          ? "true"
+          : course.tvecRegistered === false
+          ? "false"
+          : "",
+      recognitionSource: course.recognitionSource || "",
+      slqfLevel: course.slqfLevel?.toString() || "",
+      nvqLevel: course.nvqLevel?.toString() || "",
+      awardingBody: course.awardingBody || "",
+      credits: course.credits?.toString() || "",
+      mediumOfInstruction: course.mediumOfInstruction || [],
+      studyMode: course.studyMode || "",
+      fees: course.fees || "",
     });
     setShowModal(true);
   };
@@ -231,6 +281,18 @@ const ManageCourses = () => {
           acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
           requiredField: er.requiredField || "Any",
         },
+        ugcRecognized:
+          form.ugcRecognized === "" ? null : form.ugcRecognized === "true",
+        tvecRegistered:
+          form.tvecRegistered === "" ? null : form.tvecRegistered === "true",
+        recognitionSource: form.recognitionSource.trim(),
+        slqfLevel: form.slqfLevel !== "" ? parseInt(form.slqfLevel) : null,
+        nvqLevel: form.nvqLevel !== "" ? parseInt(form.nvqLevel) : null,
+        awardingBody: form.awardingBody.trim(),
+        credits: form.credits !== "" ? parseFloat(form.credits) : null,
+        mediumOfInstruction: form.mediumOfInstruction,
+        studyMode: form.studyMode || null,
+        fees: form.fees.trim(),
       };
 
       if (editing) {
@@ -434,6 +496,145 @@ const ManageCourses = () => {
                     rows={2}
                     placeholder="Brief description of the course"
                   />
+                </div>
+              </div>
+
+              {/* Sri Lankan education metadata */}
+              <div className="border-t border-gray-100 pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-1">Sri Lankan Education Metadata</h3>
+                <p className="text-xs text-gray-500 mb-3">
+                  Only enter verified information. Recognition status remains unverified unless supported by a source.
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Awarding Body</label>
+                    <input
+                      value={form.awardingBody}
+                      onChange={(e) => setForm({ ...form, awardingBody: e.target.value })}
+                      placeholder="e.g. Pearson, SLIATE, University of Staffordshire"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">SLQF Level</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={form.slqfLevel}
+                      onChange={(e) => setForm({ ...form, slqfLevel: e.target.value })}
+                      placeholder="1–12"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">NVQ Level</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="7"
+                      value={form.nvqLevel}
+                      onChange={(e) => setForm({ ...form, nvqLevel: e.target.value })}
+                      placeholder="1–7"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Credits Awarded</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.credits}
+                      onChange={(e) => setForm({ ...form, credits: e.target.value })}
+                      placeholder="e.g. 120"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Study Mode</label>
+                    <select
+                      value={form.studyMode}
+                      onChange={(e) => setForm({ ...form, studyMode: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    >
+                      <option value="">Not specified</option>
+                      {studyModes.map((mode) => (
+                        <option key={mode} value={mode}>{mode}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Fees</label>
+                    <input
+                      value={form.fees}
+                      onChange={(e) => setForm({ ...form, fees: e.target.value })}
+                      placeholder="e.g. LKR 250,000 per year"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-600 mb-1.5">Medium of Instruction</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {mediumOptions.map((medium) => (
+                        <button
+                          key={medium}
+                          type="button"
+                          onClick={() =>
+                            setForm((prev) => {
+                              const exists = prev.mediumOfInstruction.includes(medium);
+                              return {
+                                ...prev,
+                                mediumOfInstruction: exists
+                                  ? prev.mediumOfInstruction.filter((m) => m !== medium)
+                                  : [...prev.mediumOfInstruction, medium],
+                              };
+                            })
+                          }
+                          className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                            form.mediumOfInstruction.includes(medium)
+                              ? "bg-primary-100 text-primary-700 border border-primary-300"
+                              : "bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200"
+                          }`}
+                        >
+                          {medium}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">UGC Recognition</label>
+                    <select
+                      value={form.ugcRecognized}
+                      onChange={(e) => setForm({ ...form, ugcRecognized: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    >
+                      <option value="">Unverified</option>
+                      <option value="true">Recognized</option>
+                      <option value="false">Not recognized</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">TVEC Registration</label>
+                    <select
+                      value={form.tvecRegistered}
+                      onChange={(e) => setForm({ ...form, tvecRegistered: e.target.value })}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    >
+                      <option value="">Unverified</option>
+                      <option value="true">Registered</option>
+                      <option value="false">Not registered</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Recognition Source / Supporting Data</label>
+                    <input
+                      value={form.recognitionSource}
+                      onChange={(e) => setForm({ ...form, recognitionSource: e.target.value })}
+                      placeholder="e.g. UGC approved programme list URL or TVEC registration number"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 

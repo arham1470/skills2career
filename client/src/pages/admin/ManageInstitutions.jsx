@@ -12,7 +12,16 @@ const ManageInstitutions = () => {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ name: "", location: "", type: "university", website: "", image: "" });
+  const [form, setForm] = useState({
+    name: "",
+    location: "",
+    type: "university",
+    website: "",
+    image: "",
+    ugcRecognized: "",
+    tvecRegistered: "",
+    recognitionSource: "",
+  });
   const [submitting, setSubmitting] = useState(false);
 
   const fetchInstitutions = async () => {
@@ -32,13 +41,41 @@ const ManageInstitutions = () => {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ name: "", location: "", type: "university", website: "", image: "" });
+    setForm({
+      name: "",
+      location: "",
+      type: "university",
+      website: "",
+      image: "",
+      ugcRecognized: "",
+      tvecRegistered: "",
+      recognitionSource: "",
+    });
     setShowModal(true);
   };
 
   const openEdit = (inst) => {
     setEditing(inst);
-    setForm({ name: inst.name, location: inst.location, type: inst.type, website: inst.website || "", image: inst.image || "" });
+    setForm({
+      name: inst.name,
+      location: inst.location,
+      type: inst.type,
+      website: inst.website || "",
+      image: inst.image || "",
+      ugcRecognized:
+        inst.ugcRecognized === true
+          ? "true"
+          : inst.ugcRecognized === false
+          ? "false"
+          : "",
+      tvecRegistered:
+        inst.tvecRegistered === true
+          ? "true"
+          : inst.tvecRegistered === false
+          ? "false"
+          : "",
+      recognitionSource: inst.recognitionSource || "",
+    });
     setShowModal(true);
   };
 
@@ -46,10 +83,19 @@ const ManageInstitutions = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const payload = {
+        ...form,
+        ugcRecognized:
+          form.ugcRecognized === "" ? null : form.ugcRecognized === "true",
+        tvecRegistered:
+          form.tvecRegistered === "" ? null : form.tvecRegistered === "true",
+        recognitionSource: form.recognitionSource.trim(),
+      };
+
       if (editing) {
-        await api.put(`/institutions/${editing._id}`, form);
+        await api.put(`/institutions/${editing._id}`, payload);
       } else {
-        await api.post("/institutions", form);
+        await api.post("/institutions", payload);
       }
       setShowModal(false);
       fetchInstitutions();
@@ -233,6 +279,40 @@ const ManageInstitutions = () => {
                     <img src={form.image} alt="Preview" className="w-16 h-16 rounded-lg object-cover border border-gray-200" onError={(e) => e.target.style.display = 'none'} />
                   </div>
                 )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">UGC Recognition</label>
+                <select
+                  value={form.ugcRecognized}
+                  onChange={(e) => setForm({ ...form, ugcRecognized: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all"
+                >
+                  <option value="">Unverified</option>
+                  <option value="true">Recognized</option>
+                  <option value="false">Not recognized</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">TVEC Registration</label>
+                <select
+                  value={form.tvecRegistered}
+                  onChange={(e) => setForm({ ...form, tvecRegistered: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all"
+                >
+                  <option value="">Unverified</option>
+                  <option value="true">Registered</option>
+                  <option value="false">Not registered</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Recognition Source / Supporting Data</label>
+                <input
+                  value={form.recognitionSource}
+                  onChange={(e) => setForm({ ...form, recognitionSource: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all"
+                  placeholder="e.g. UGC approved list URL or TVEC registration number"
+                />
+                <p className="text-xs text-gray-500 mt-1">Only claim recognition when this source is available.</p>
               </div>
               <div className="flex gap-3 pt-2">
                 <Button type="button" variant="secondary" onClick={() => setShowModal(false)} className="flex-1">

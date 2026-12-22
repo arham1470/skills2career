@@ -104,6 +104,9 @@ const CareerPathwayResults = () => {
     };
   };
 
+  const getRecognitionLabel = (value, positive, negative) =>
+    value === true ? positive : value === false ? negative : "Unverified";
+
   if (!location.state) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -501,6 +504,26 @@ const CareerPathwayResults = () => {
                     <MapPin className="w-4 h-4" /> {selectedCourse.institution.location}
                   </span>
                 )}
+                {selectedCourse.slqfLevel != null && (
+                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
+                    SLQF {selectedCourse.slqfLevel}
+                  </span>
+                )}
+                {selectedCourse.nvqLevel != null && (
+                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
+                    NVQ {selectedCourse.nvqLevel}
+                  </span>
+                )}
+                {selectedCourse.credits != null && (
+                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
+                    {selectedCourse.credits} credits
+                  </span>
+                )}
+                {selectedCourse.studyMode && (
+                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
+                    {selectedCourse.studyMode}
+                  </span>
+                )}
               </div>
 
               {/* Description */}
@@ -508,6 +531,66 @@ const CareerPathwayResults = () => {
                 <div>
                   <h3 className="text-base font-extrabold text-gray-900 mb-2">About this course</h3>
                   <p className="text-sm text-gray-600 leading-relaxed font-medium">{selectedCourse.description}</p>
+                </div>
+              )}
+
+              {/* Sri Lankan education metadata */}
+              {(selectedCourse.awardingBody ||
+                selectedCourse.mediumOfInstruction?.length > 0 ||
+                selectedCourse.fees ||
+                selectedCourse.ugcRecognized != null ||
+                selectedCourse.tvecRegistered != null ||
+                selectedCourse.recognitionSource ||
+                selectedCourse.institution?.ugcRecognized != null ||
+                selectedCourse.institution?.tvecRegistered != null) && (
+                <div>
+                  <h3 className="text-base font-extrabold text-gray-900 mb-3">Course Information</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    {selectedCourse.awardingBody && (
+                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
+                        <span className="block text-xs font-bold text-gray-400 uppercase">Awarding Body</span>
+                        <span className="font-medium text-gray-800">{selectedCourse.awardingBody}</span>
+                      </div>
+                    )}
+                    {selectedCourse.mediumOfInstruction?.length > 0 && (
+                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
+                        <span className="block text-xs font-bold text-gray-400 uppercase">Medium</span>
+                        <span className="font-medium text-gray-800">{selectedCourse.mediumOfInstruction.join(", ")}</span>
+                      </div>
+                    )}
+                    {selectedCourse.fees && (
+                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
+                        <span className="block text-xs font-bold text-gray-400 uppercase">Fees</span>
+                        <span className="font-medium text-gray-800">{selectedCourse.fees}</span>
+                      </div>
+                    )}
+                    <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
+                      <span className="block text-xs font-bold text-gray-400 uppercase">UGC Recognition</span>
+                      <span className="font-medium text-gray-800">
+                        {getRecognitionLabel(
+                          selectedCourse.ugcRecognized ?? selectedCourse.institution?.ugcRecognized,
+                          "Recognized",
+                          "Not recognized"
+                        )}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
+                      <span className="block text-xs font-bold text-gray-400 uppercase">TVEC Registration</span>
+                      <span className="font-medium text-gray-800">
+                        {getRecognitionLabel(
+                          selectedCourse.tvecRegistered ?? selectedCourse.institution?.tvecRegistered,
+                          "Registered",
+                          "Not registered"
+                        )}
+                      </span>
+                    </div>
+                    {selectedCourse.recognitionSource && (
+                      <div className="sm:col-span-2 rounded-xl bg-slate-50 border border-gray-100 p-3">
+                        <span className="block text-xs font-bold text-gray-400 uppercase">Recognition Source</span>
+                        <span className="font-medium text-gray-800">{selectedCourse.recognitionSource}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

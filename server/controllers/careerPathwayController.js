@@ -667,7 +667,7 @@ exports.matchCourses = async (req, res) => {
     }
 
     // Query ALL active courses — we filter by eligibility, not by level
-    const courses = await Course.find({ isActive: true }).populate("institution", "name location image");
+    const courses = await Course.find({ isActive: true }).populate("institution", "name location image ugcRecognized tvecRegistered recognitionSource");
 
     const student = {
       currentQualification,
@@ -781,7 +781,7 @@ exports.matchCourses = async (req, res) => {
         isActive: true,
         awardLevel: { $in: relevantAwardLevels },
       })
-        .populate("institution", "name location image")
+        .populate("institution", "name location image ugcRecognized tvecRegistered recognitionSource")
         .sort({ awardLevel: 1 });
 
       // Suggestions must be at a relevant level and satisfy eligibility rules

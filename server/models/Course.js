@@ -38,6 +38,17 @@ const FIELDS_OF_STUDY = [
   "Hospitality / Tourism",
 ];
 
+const MEDIUM_OF_INSTRUCTION = ["English", "Sinhala", "Tamil"];
+
+const STUDY_MODES = [
+  "Full-time",
+  "Part-time",
+  "Online",
+  "Hybrid",
+  "Distance Learning",
+  null,
+];
+
 const entryRequirementsSchema = new mongoose.Schema(
   {
     // Administrator explicitly confirms the course has no admission requirements
@@ -166,6 +177,57 @@ const courseSchema = new mongoose.Schema(
       enum: ["Normal Entry", "Top-Up", "Final Year Entry", "Direct Entry"],
       default: "Normal Entry",
     },
+    // Sri Lankan education metadata. Recognition defaults to unverified (null).
+    ugcRecognized: {
+      type: Boolean,
+      default: null,
+    },
+    tvecRegistered: {
+      type: Boolean,
+      default: null,
+    },
+    recognitionSource: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    slqfLevel: {
+      type: Number,
+      min: 1,
+      max: 12,
+      default: null,
+    },
+    nvqLevel: {
+      type: Number,
+      min: 1,
+      max: 7,
+      default: null,
+    },
+    awardingBody: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    credits: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    mediumOfInstruction: {
+      type: [String],
+      enum: MEDIUM_OF_INSTRUCTION,
+      default: [],
+    },
+    studyMode: {
+      type: String,
+      enum: STUDY_MODES,
+      default: null,
+    },
+    fees: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -180,5 +242,7 @@ Course.AWARD_LEVELS = AWARD_LEVELS;
 Course.QUALIFICATION_TYPES = QUALIFICATION_TYPES;
 Course.AL_STREAMS = AL_STREAMS;
 Course.FIELDS_OF_STUDY = FIELDS_OF_STUDY;
+Course.MEDIUM_OF_INSTRUCTION = MEDIUM_OF_INSTRUCTION;
+Course.STUDY_MODES = STUDY_MODES;
 
 module.exports = Course;
