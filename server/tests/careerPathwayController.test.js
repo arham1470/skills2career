@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 
 const Course = require("../models/Course");
-const { matchCourses } = require("../controllers/careerPathwayController");
+const { matchCourses, evaluateCourseRequirements, OUTCOMES } = require("../controllers/careerPathwayController");
 
 const makeCourse = (overrides) => ({
   _id: new mongoose.Types.ObjectId(),
@@ -878,6 +878,314 @@ test("A/L subject combinations require at least one complete combination", async
       alPasses: 3,
     });
     assert.equal(missingSubjects.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("missing required GPA produces NEEDS_INFORMATION and never counts as eligible", async () => {
+  const topUp = makeCourse({
+    name: "BSc Top-Up",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND", "Diploma"],
+      gpa: 2.5,
+      acceptedFields: ["IT / Computing"],
+    },
+  });
+
+  const direct = evaluateCourseRequirements(topUp, {
+    currentQualification: "HND",
+    fieldOfStudy: "IT / Computing",
+  });
+  assert.equal(direct.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.equal(direct.isMatch, false);
+  assert.ok(direct.missingInformation.includes("GPA is required"));
+
+  const restore = stubCourseFind([topUp]);
+  try {
+    const missing = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(missing.body.count, 0);
+    assert.equal(missing.body.courses.length, 0);
+    assert.equal(missing.body.needsInformation.length, 1);
+    assert.equal(
+      missing.body.needsInformation[0].eligibilityStatus,
+      OUTCOMES.NEEDS_INFORMATION
+    );
+    assert.ok(
+      missing.body.needsInformation[0].missingInformation.includes("GPA is required")
+    );
+
+    for (const invalidGpa of [null, "", "abc", -1, 5]) {
+      const invalid = await callMatch({
+        currentQualification: "HND",
+        fieldOfStudy: "IT / Computing",
+        gpa: invalidGpa,
+      });
+      assert.equal(invalid.body.count, 0);
+      assert.equal(invalid.body.needsInformation.length, 1);
+    }
+
+    const lowGpa = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "IT / Computing",
+      gpa: 2.0,
+    });
+    assert.equal(lowGpa.body.count, 0);
+    assert.equal(lowGpa.body.needsInformation.length, 0);
+
+    const eligible = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "IT / Computing",
+      gpa: 2.5,
+    });
+    assert.equal(eligible.body.count, 1);
+    assert.equal(eligible.body.courses[0].eligibilityStatus, OUTCOMES.ELIGIBLE);
+  } finally {
+    restore();
+  }
+});
+
+test("missing required qualification name produces NEEDS_INFORMATION", async () => {
+  const course = makeCourse({
+    name: "Top-Up Degree",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND", "Diploma"],
+      qualificationNames: ["Pearson HND", "SLIATE HND"],
+      acceptedFields: ["Any"],
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const missing = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(missing.body.count, 0);
+    assert.equal(missing.body.needsInformation.length, 1);
+    assert.ok(
+      missing.body.needsInformation[0].missingInformation.includes(
+        "Qualification name is required"
+      )
+    );
+
+    const wrong = await callMatch({
+      currentQualification: "HND",
+      qualificationName: "Unknown HND",
+    });
+    assert.equal(wrong.body.count, 0);
+    assert.equal(wrong.body.needsInformation.length, 0);
+
+    const eligible = await callMatch({
+      currentQualification: "HND",
+      qualificationName: "Pearson HND",
+    });
+    assert.equal(eligible.body.count, 1);
+
+    const normalized = await callMatch({
+      currentQualification: "HND",
+      qualificationName: " pearson hnd ",
+    });
+    assert.equal(normalized.body.count, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("missing required field of study produces NEEDS_INFORMATION", async () => {
+  const course = makeCourse({
+    name: "BSc Computing",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND"],
+      acceptedFields: ["IT / Computing"],
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const missing = await callMatch({ currentQualification: "HND" });
+    assert.equal(missing.body.count, 0);
+    assert.equal(missing.body.needsInformation.length, 1);
+    assert.ok(
+      missing.body.needsInformation[0].missingInformation.includes(
+        "Field of study is required"
+      )
+    );
+
+    const wrong = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "Business / Management",
+    });
+    assert.equal(wrong.body.count, 0);
+    assert.equal(wrong.body.needsInformation.length, 0);
+
+    const eligible = await callMatch({
+      currentQualification: "HND",
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(eligible.body.count, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("fallback higher-education requirements validate missing GPA and field", async () => {
+  const course = makeCourse({
+    name: "BSc Normal Entry",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      gpa: 2.0,
+      requiredField: "IT / Computing",
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const missingGpa = await callMatch({
+      currentQualification: "Diploma",
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(missingGpa.body.count, 0);
+    assert.equal(missingGpa.body.needsInformation.length, 1);
+    assert.ok(
+      missingGpa.body.needsInformation[0].missingInformation.includes("GPA is required")
+    );
+
+    const missingField = await callMatch({
+      currentQualification: "Diploma",
+      gpa: 2.5,
+    });
+    assert.equal(missingField.body.count, 0);
+    assert.equal(missingField.body.needsInformation.length, 1);
+    assert.ok(
+      missingField.body.needsInformation[0].missingInformation.includes(
+        "Field of study is required"
+      )
+    );
+
+    const wrongField = await callMatch({
+      currentQualification: "Diploma",
+      gpa: 2.5,
+      fieldOfStudy: "Business / Management",
+    });
+    assert.equal(wrongField.body.count, 0);
+    assert.equal(wrongField.body.needsInformation.length, 0);
+
+    const eligible = await callMatch({
+      currentQualification: "Diploma",
+      gpa: 2.5,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(eligible.body.count, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("O/L and A/L evaluation returns all three outcomes", () => {
+  const olCourse = makeCourse({
+    name: "Diploma",
+    awardLevel: "Diploma",
+    entryRequirements: {
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics"],
+    },
+  });
+
+  const olMissing = evaluateCourseRequirements(olCourse, {
+    currentQualification: "O/L",
+  });
+  assert.equal(olMissing.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(olMissing.missingInformation.includes("O/L pass count is required"));
+  assert.ok(olMissing.missingInformation.includes("O/L subjects are required"));
+
+  const olTooFew = evaluateCourseRequirements(olCourse, {
+    currentQualification: "O/L",
+    olPasses: 5,
+    olMandatorySubjects: ["Mathematics"],
+  });
+  assert.equal(olTooFew.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const olWrongSubject = evaluateCourseRequirements(olCourse, {
+    currentQualification: "O/L",
+    olPasses: 6,
+    olMandatorySubjects: ["English"],
+  });
+  assert.equal(olWrongSubject.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const olEligible = evaluateCourseRequirements(olCourse, {
+    currentQualification: "O/L",
+    olPasses: 6,
+    olMandatorySubjects: ["Mathematics"],
+  });
+  assert.equal(olEligible.outcome, OUTCOMES.ELIGIBLE);
+
+  const alCourse = makeCourse({
+    name: "HND Business",
+    awardLevel: "HND",
+    entryRequirements: {
+      alStream: "Commerce",
+      alPasses: 2,
+      alMandatorySubjects: ["Business Studies"],
+    },
+  });
+
+  const alMissing = evaluateCourseRequirements(alCourse, {
+    currentQualification: "A/L",
+  });
+  assert.equal(alMissing.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(alMissing.missingInformation.includes("A/L stream is required"));
+  assert.ok(alMissing.missingInformation.includes("A/L pass count is required"));
+  assert.ok(alMissing.missingInformation.includes("A/L subjects are required"));
+
+  const alWrongStream = evaluateCourseRequirements(alCourse, {
+    currentQualification: "A/L",
+    alStream: "Science",
+    alPasses: 2,
+    alSubjects: ["Business Studies"],
+  });
+  assert.equal(alWrongStream.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const alEligible = evaluateCourseRequirements(alCourse, {
+    currentQualification: "A/L",
+    alStream: "Commerce",
+    alPasses: 2,
+    alSubjects: ["Business Studies"],
+  });
+  assert.equal(alEligible.outcome, OUTCOMES.ELIGIBLE);
+});
+
+test("fallback suggestions exclude courses that need more information", async () => {
+  const suggestion = makeCourse({
+    name: "Foundation With GPA",
+    awardLevel: "Foundation",
+    entryRequirements: { olPasses: 5, gpa: 2.0 },
+  });
+
+  const restore = stubCourseFind([], [suggestion]);
+  try {
+    const needsInfo = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
+    });
+    assert.equal(needsInfo.body.count, 0);
+    assert.equal(needsInfo.body.suggestions.length, 0);
+
+    const eligible = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
+      gpa: 2.5,
+    });
+    assert.equal(eligible.body.count, 0);
+    assert.equal(eligible.body.suggestions.length, 1);
   } finally {
     restore();
   }

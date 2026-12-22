@@ -1,5 +1,21 @@
 const Course = require("../models/Course");
 
+const OUTCOMES = {
+  ELIGIBLE: "ELIGIBLE",
+  NOT_ELIGIBLE: "NOT_ELIGIBLE",
+  NEEDS_INFORMATION: "NEEDS_INFORMATION",
+};
+
+function mergeOutcome(current, next) {
+  if (current === OUTCOMES.NOT_ELIGIBLE || next === OUTCOMES.NOT_ELIGIBLE) {
+    return OUTCOMES.NOT_ELIGIBLE;
+  }
+  if (current === OUTCOMES.NEEDS_INFORMATION || next === OUTCOMES.NEEDS_INFORMATION) {
+    return OUTCOMES.NEEDS_INFORMATION;
+  }
+  return OUTCOMES.ELIGIBLE;
+}
+
 function toFiniteNumber(value) {
   if (value === null || value === undefined || value === "") return null;
   const num = typeof value === "number" ? value : Number(value);
@@ -54,6 +70,13 @@ function streamMatches(requiredStream, studentStream) {
   return false;
 }
 
+function hasOLRequirements(req) {
+  return (
+    req.olPasses != null ||
+    (Array.isArray(req.olMandatorySubjects) && req.olMandatorySubjects.length > 0)
+  );
+}
+
 function hasALRequirements(req) {
   return Boolean(
     req.alStream ||
@@ -63,26 +86,132 @@ function hasALRequirements(req) {
   );
 }
 
+function eligibleResult(reasons = []) {
+  return { outcome: OUTCOMES.ELIGIBLE, reasons, missingInformation: [] };
+}
+
+function notEligibleResult() {
+  return { outcome: OUTCOMES.NOT_ELIGIBLE, reasons: [], missingInformation: [] };
+}
+
+function needsInformationResult(message) {
+  return {
+    outcome: OUTCOMES.NEEDS_INFORMATION,
+    reasons: [],
+    missingInformation: [message],
+  };
+}
+
+function createAccumulator() {
+  let outcome = OUTCOMES.ELIGIBLE;
+  const reasons = [];
+  const missingInformation = [];
+
+  return {
+    apply(result) {
+      outcome = mergeOutcome(outcome, result.outcome);
+      if (Array.isArray(result.reasons)) reasons.push(...result.reasons);
+      if (Array.isArray(result.missingInformation)) {
+        for (const message of result.missingInformation) {
+          if (!missingInformation.includes(message)) missingInformation.push(message);
+        }
+      }
+    },
+    result() {
+      return { outcome, reasons, missingInformation };
+    },
+  };
+}
+
+/**
+ * Evaluate O/L admission conditions.
+ * Missing or invalid information produces NEEDS_INFORMATION, never success.
+ */
+function evaluateOLRequirements(req, student) {
+  const acc = createAccumulator();
+
+  if (req.olPasses != null) {
+    const rawPasses = student.olPasses;
+    const userPasses = toFiniteNumber(rawPasses);
+    const isMissing =
+      rawPasses === null ||
+      rawPasses === undefined ||
+      rawPasses === "" ||
+      userPasses == null ||
+      userPasses < 0 ||
+      userPasses > 9;
+
+    if (isMissing) {
+      acc.apply(needsInformationResult("O/L pass count is required"));
+    } else if (userPasses < req.olPasses) {
+      acc.apply(notEligibleResult());
+    } else {
+      acc.apply(eligibleResult([`${req.olPasses}+ O/L passes`]));
+    }
+  }
+
+  const mandatorySubjects = Array.isArray(req.olMandatorySubjects)
+    ? req.olMandatorySubjects.map(normalizeSubject).filter(Boolean)
+    : [];
+
+  if (mandatorySubjects.length > 0) {
+    if (
+      !Array.isArray(student.olMandatorySubjects) ||
+      student.olMandatorySubjects.length === 0
+    ) {
+      acc.apply(needsInformationResult("O/L subjects are required"));
+    } else {
+      const userSubjects = student.olMandatorySubjects
+        .map(normalizeSubject)
+        .filter(Boolean);
+      if (!mandatorySubjects.every((subject) => userSubjects.includes(subject))) {
+        acc.apply(notEligibleResult());
+      } else {
+        acc.apply(
+          eligibleResult([`Required subjects: ${req.olMandatorySubjects.join(", ")}`])
+        );
+      }
+    }
+  }
+
+  return acc.result();
+}
+
 /**
  * Evaluate A/L admission conditions.
- * Missing or invalid information never counts as satisfying a requirement.
+ * Missing or invalid information produces NEEDS_INFORMATION, never success.
  */
 function evaluateALRequirements(req, student) {
-  const reasons = [];
+  const acc = createAccumulator();
 
   if (req.alStream && canonicalStream(req.alStream) !== "any") {
-    if (!streamMatches(req.alStream, student.alStream)) {
-      return { eligible: false, reasons };
+    if (canonicalStream(student.alStream) == null) {
+      acc.apply(needsInformationResult("A/L stream is required"));
+    } else if (!streamMatches(req.alStream, student.alStream)) {
+      acc.apply(notEligibleResult());
+    } else {
+      acc.apply(eligibleResult([`${req.alStream} stream`]));
     }
-    reasons.push(`${req.alStream} stream`);
   }
 
   if (req.alPasses != null) {
-    const userPasses = toFiniteNumber(student.alPasses);
-    if (userPasses == null || userPasses < 0 || userPasses < req.alPasses) {
-      return { eligible: false, reasons };
+    const rawPasses = student.alPasses;
+    const userPasses = toFiniteNumber(rawPasses);
+    const isMissing =
+      rawPasses === null ||
+      rawPasses === undefined ||
+      rawPasses === "" ||
+      userPasses == null ||
+      userPasses < 0 ||
+      userPasses > 4;
+
+    if (isMissing) {
+      acc.apply(needsInformationResult("A/L pass count is required"));
+    } else if (userPasses < req.alPasses) {
+      acc.apply(notEligibleResult());
+    } else {
+      acc.apply(eligibleResult([`${req.alPasses}+ A/L passes`]));
     }
-    reasons.push(`${req.alPasses}+ A/L passes`);
   }
 
   const mandatorySubjects = Array.isArray(req.alMandatorySubjects)
@@ -90,14 +219,18 @@ function evaluateALRequirements(req, student) {
     : [];
 
   if (mandatorySubjects.length > 0) {
-    if (!Array.isArray(student.alSubjects)) {
-      return { eligible: false, reasons };
+    if (!Array.isArray(student.alSubjects) || student.alSubjects.length === 0) {
+      acc.apply(needsInformationResult("A/L subjects are required"));
+    } else {
+      const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
+      if (!mandatorySubjects.every((subject) => userSubjects.includes(subject))) {
+        acc.apply(notEligibleResult());
+      } else {
+        acc.apply(
+          eligibleResult([`Required subjects: ${req.alMandatorySubjects.join(", ")}`])
+        );
+      }
     }
-    const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
-    if (!mandatorySubjects.every((subject) => userSubjects.includes(subject))) {
-      return { eligible: false, reasons };
-    }
-    reasons.push(`Required subjects: ${req.alMandatorySubjects.join(", ")}`);
   }
 
   const combinations = Array.isArray(req.alSubjectCombinations)
@@ -108,65 +241,100 @@ function evaluateALRequirements(req, student) {
     : [];
 
   if (combinations.length > 0) {
-    if (!Array.isArray(student.alSubjects)) {
-      return { eligible: false, reasons };
+    if (!Array.isArray(student.alSubjects) || student.alSubjects.length === 0) {
+      acc.apply(needsInformationResult("A/L subjects are required"));
+    } else {
+      const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
+      const matchedCombination = combinations.find((combo) =>
+        combo.every((subject) => userSubjects.includes(subject))
+      );
+      if (!matchedCombination) {
+        acc.apply(notEligibleResult());
+      } else {
+        acc.apply(
+          eligibleResult([`Subject combination: ${matchedCombination.join(" + ")}`])
+        );
+      }
     }
-    const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
-    const matchedCombination = combinations.find((combo) =>
-      combo.every((subject) => userSubjects.includes(subject))
-    );
-    if (!matchedCombination) {
-      return { eligible: false, reasons };
-    }
-    reasons.push(`Subject combination: ${matchedCombination.join(" + ")}`);
   }
 
-  return { eligible: true, reasons };
+  return acc.result();
 }
 
-function hasOLRequirements(req) {
-  return (
-    req.olPasses != null ||
-    (Array.isArray(req.olMandatorySubjects) && req.olMandatorySubjects.length > 0)
+function evaluateQualificationTypeRequirement(acceptedTypes, currentQualification) {
+  if (!Array.isArray(acceptedTypes) || acceptedTypes.length === 0) {
+    return eligibleResult();
+  }
+  if (
+    !acceptedTypes.includes(currentQualification) &&
+    !acceptedTypes.includes("Any")
+  ) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`Accepts ${currentQualification}`]);
+}
+
+function evaluateQualificationNameRequirement(acceptedNames, rawName) {
+  if (!Array.isArray(acceptedNames) || acceptedNames.length === 0) {
+    return eligibleResult();
+  }
+
+  const providedName = typeof rawName === "string" ? rawName.trim() : "";
+  if (!providedName) {
+    return needsInformationResult("Qualification name is required");
+  }
+
+  const normalizedAccepted = acceptedNames.map((name) =>
+    String(name).trim().toLowerCase()
   );
+  if (!normalizedAccepted.includes(providedName.toLowerCase())) {
+    return notEligibleResult();
+  }
+
+  return eligibleResult([`Recognizes ${providedName}`]);
 }
 
-/**
- * Evaluate O/L admission conditions.
- * Missing or invalid information never counts as satisfying a requirement.
- */
-function evaluateOLRequirements(req, student) {
-  const reasons = [];
+function evaluateGPARequirement(requiredGpa, rawGpa) {
+  const gpaValue = toFiniteNumber(rawGpa);
+  const isMissing =
+    rawGpa === null ||
+    rawGpa === undefined ||
+    rawGpa === "" ||
+    gpaValue == null ||
+    gpaValue < 0 ||
+    gpaValue > 4;
 
-  if (req.olPasses != null) {
-    const userPasses = toFiniteNumber(student.olPasses);
-    if (userPasses == null || userPasses < 0 || userPasses < req.olPasses) {
-      return { eligible: false, reasons };
-    }
-    reasons.push(`${req.olPasses}+ O/L passes`);
+  if (isMissing) {
+    return needsInformationResult("GPA is required");
+  }
+  if (gpaValue < requiredGpa) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`GPA ${gpaValue} meets ${requiredGpa} minimum`]);
+}
+
+function evaluateFieldRequirement(fields, rawField) {
+  const acceptedFields =
+    Array.isArray(fields) && fields.length > 0 ? fields : ["Any"];
+  const providedField = typeof rawField === "string" ? rawField.trim() : "";
+  const acceptsAny = acceptedFields.includes("Any");
+
+  if (acceptsAny) {
+    return eligibleResult(providedField ? ["Any field accepted"] : []);
   }
 
-  const mandatorySubjects = Array.isArray(req.olMandatorySubjects)
-    ? req.olMandatorySubjects.map(normalizeSubject).filter(Boolean)
-    : [];
-
-  if (mandatorySubjects.length > 0) {
-    if (!Array.isArray(student.olMandatorySubjects)) {
-      return { eligible: false, reasons };
-    }
-    const userSubjects = student.olMandatorySubjects.map(normalizeSubject).filter(Boolean);
-    if (!mandatorySubjects.every((subject) => userSubjects.includes(subject))) {
-      return { eligible: false, reasons };
-    }
-    reasons.push(`Required subjects: ${req.olMandatorySubjects.join(", ")}`);
+  if (!providedField) {
+    return needsInformationResult("Field of study is required");
   }
-
-  return { eligible: true, reasons };
+  if (!acceptedFields.includes(providedField)) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`${providedField} background accepted`]);
 }
 
 /**
  * Evaluate a single course against a student's qualification details.
- * Returns whether the course is eligible and the human-readable reasons.
+ * Returns an explicit outcome: ELIGIBLE, NOT_ELIGIBLE or NEEDS_INFORMATION.
  */
 function evaluateCourseRequirements(course, student) {
   const {
@@ -182,8 +350,7 @@ function evaluateCourseRequirements(course, student) {
   } = student;
 
   const req = course.entryRequirements || {};
-  const reasons = [];
-  let isMatch = true;
+  const acc = createAccumulator();
 
   // Does this course have explicit qualification acceptance rules?
   const hasExplicitRules =
@@ -194,162 +361,119 @@ function evaluateCourseRequirements(course, student) {
     // ----- COURSE WITH EXPLICIT ACCEPTANCE RULES -----
 
     // 1. Check accepted qualification types
-    const acceptedTypes = req.qualificationTypes || [];
-    if (acceptedTypes.length > 0) {
-      if (!acceptedTypes.includes(currentQualification) && !acceptedTypes.includes("Any")) {
-        isMatch = false;
-      } else if (isMatch) {
-        reasons.push(`Accepts ${currentQualification}`);
-      }
-    }
+    acc.apply(
+      evaluateQualificationTypeRequirement(
+        req.qualificationTypes || [],
+        currentQualification
+      )
+    );
 
     // 2. Check accepted qualification names
-    const acceptedNames = req.qualificationNames || [];
-    if (acceptedNames.length > 0 && qualificationName) {
-      if (!acceptedNames.includes(qualificationName)) {
-        isMatch = false;
-      } else if (isMatch) {
-        reasons.push(`Recognizes ${qualificationName}`);
-      }
-    } else if (currentQualification === "O/L" && acceptedNames.length > 0) {
-      // O/L applicants cannot satisfy a required named qualification
-      isMatch = false;
-    }
+    acc.apply(
+      evaluateQualificationNameRequirement(
+        req.qualificationNames || [],
+        qualificationName
+      )
+    );
 
     // 3. Check GPA
-    if (currentQualification === "O/L" && req.gpa != null && toFiniteNumber(gpa) == null) {
-      isMatch = false;
-    } else if (req.gpa != null && gpa != null && gpa < req.gpa) {
-      isMatch = false;
-    } else if (isMatch && req.gpa != null && gpa != null) {
-      reasons.push(`GPA ${gpa} meets ${req.gpa} minimum`);
+    if (req.gpa != null) {
+      acc.apply(evaluateGPARequirement(req.gpa, gpa));
     }
 
     // 4. Check field acceptance
-    const fields = req.acceptedFields && req.acceptedFields.length > 0
-      ? req.acceptedFields
-      : [req.requiredField || "Any"];
-
-    if (currentQualification === "O/L" && !fields.includes("Any") && !fieldOfStudy) {
-      isMatch = false;
-    } else if (fieldOfStudy) {
-      const acceptsAny = fields.includes("Any");
-      if (!acceptsAny && !fields.includes(fieldOfStudy)) {
-        isMatch = false;
-      } else if (isMatch) {
-        reasons.push(acceptsAny ? "Any field accepted" : `${fieldOfStudy} background accepted`);
-      }
-    }
+    const fields =
+      req.acceptedFields && req.acceptedFields.length > 0
+        ? req.acceptedFields
+        : [req.requiredField || "Any"];
+    acc.apply(evaluateFieldRequirement(fields, fieldOfStudy));
 
     // 5. O/L academic conditions still apply when configured
-    if (isMatch && currentQualification === "O/L" && hasOLRequirements(req)) {
-      const olResult = evaluateOLRequirements(req, student);
-      if (!olResult.eligible) {
-        isMatch = false;
-      } else {
-        reasons.push(...olResult.reasons);
-      }
+    if (currentQualification === "O/L" && hasOLRequirements(req)) {
+      acc.apply(evaluateOLRequirements(req, student));
     }
 
     // 6. A/L academic conditions still apply when configured
-    if (isMatch && currentQualification === "A/L" && hasALRequirements(req)) {
-      const alResult = evaluateALRequirements(req, student);
-      if (!alResult.eligible) {
-        isMatch = false;
-      } else {
-        reasons.push(...alResult.reasons);
-      }
+    if (currentQualification === "A/L" && hasALRequirements(req)) {
+      acc.apply(evaluateALRequirements(req, student));
     }
   } else {
     // ----- COURSE WITHOUT EXPLICIT RULES (fallback by requirements) -----
 
     const hasOLReqs = hasOLRequirements(req);
     const hasALReqs = hasALRequirements(req);
-    const hasHigherReqs = req.gpa != null || (req.requiredField && req.requiredField !== "Any");
+    const hasHigherReqs =
+      req.gpa != null || (req.requiredField && req.requiredField !== "Any");
 
     if (hasOLReqs) {
       // This is an O/L-entry course (Certificate, Foundation, some Diploma)
       if (currentQualification === "O/L") {
-        const olResult = evaluateOLRequirements(req, student);
-        if (!olResult.eligible) {
-          isMatch = false;
-        } else {
-          reasons.push(...olResult.reasons);
+        acc.apply(evaluateOLRequirements(req, student));
 
-          // Additional configured requirements must also be satisfied
-          if (req.gpa != null) {
-            const userGpa = toFiniteNumber(gpa);
-            if (userGpa == null || userGpa < req.gpa) {
-              isMatch = false;
-            } else {
-              reasons.push(`GPA ${userGpa} meets ${req.gpa} minimum`);
-            }
-          }
-          if (isMatch && req.requiredField && req.requiredField !== "Any") {
-            if (!fieldOfStudy || req.requiredField !== fieldOfStudy) {
-              isMatch = false;
-            } else {
-              reasons.push(`${req.requiredField} background accepted`);
-            }
-          }
+        // Additional configured requirements must also be satisfied
+        if (req.gpa != null) {
+          acc.apply(evaluateGPARequirement(req.gpa, gpa));
+        }
+        if (req.requiredField && req.requiredField !== "Any") {
+          acc.apply(evaluateFieldRequirement([req.requiredField], fieldOfStudy));
         }
       } else {
         // A/L, HND, Diploma, Bachelor holders are also eligible (they over-qualify)
-        isMatch = true;
-        reasons.push(`${currentQualification} holder — eligible for entry-level course`);
+        acc.apply(
+          eligibleResult([
+            `${currentQualification} holder — eligible for entry-level course`,
+          ])
+        );
       }
     } else if (hasALReqs) {
       // This is an A/L-entry course (HND, some Diploma, some Bachelor)
       if (currentQualification === "O/L") {
-        isMatch = false; // O/L alone cannot enter A/L-level courses
+        acc.apply(notEligibleResult()); // O/L alone cannot enter A/L-level courses
       } else if (currentQualification === "A/L") {
-        const alResult = evaluateALRequirements(req, student);
-        if (!alResult.eligible) {
-          isMatch = false;
-        } else {
-          reasons.push(...alResult.reasons);
-        }
+        acc.apply(evaluateALRequirements(req, student));
       } else {
         // Higher-qualification holders are evaluated as before (over-qualified)
         if (req.alStream && req.alStream !== "Any" && req.alStream !== alStream) {
-          isMatch = false;
-        } else if (isMatch && req.alStream && req.alStream !== "Any") {
-          reasons.push(`${req.alStream} stream`);
+          acc.apply(notEligibleResult());
+        } else if (req.alStream && req.alStream !== "Any") {
+          acc.apply(eligibleResult([`${req.alStream} stream`]));
         }
+
         if (req.alPasses != null && alPasses != null && alPasses < req.alPasses) {
-          isMatch = false;
-        } else if (isMatch && req.alPasses != null) {
-          reasons.push(`${req.alPasses}+ A/L passes`);
+          acc.apply(notEligibleResult());
+        } else if (req.alPasses != null && alPasses != null) {
+          acc.apply(eligibleResult([`${req.alPasses}+ A/L passes`]));
         }
-        if (isMatch) {
-          reasons.push(`${currentQualification} holder accepted`);
+
+        if (acc.result().outcome !== OUTCOMES.NOT_ELIGIBLE) {
+          acc.apply(eligibleResult([`${currentQualification} holder accepted`]));
         }
       }
     } else if (hasHigherReqs) {
       // This is a higher-ed course (Bachelor, Master's) with GPA/field requirements
       if (currentQualification === "O/L") {
-        isMatch = false; // O/L alone cannot enter higher-ed courses
+        acc.apply(notEligibleResult()); // O/L alone cannot enter higher-ed courses
       } else {
-        if (req.gpa != null && gpa != null && gpa < req.gpa) {
-          isMatch = false;
-        } else if (isMatch && req.gpa != null && gpa != null) {
-          reasons.push(`GPA ${gpa} meets ${req.gpa} minimum`);
+        if (req.gpa != null) {
+          acc.apply(evaluateGPARequirement(req.gpa, gpa));
         }
         if (req.requiredField && req.requiredField !== "Any") {
-          if (fieldOfStudy && req.requiredField !== fieldOfStudy) {
-            isMatch = false;
-          } else if (isMatch) {
-            reasons.push(`${req.requiredField} background accepted`);
-          }
+          acc.apply(evaluateFieldRequirement([req.requiredField], fieldOfStudy));
         }
       }
     } else {
       // No specific requirements — open to anyone
-      reasons.push("Open entry");
+      acc.apply(eligibleResult(["Open entry"]));
     }
   }
 
-  return { isMatch, reasons };
+  const result = acc.result();
+  return {
+    outcome: result.outcome,
+    isMatch: result.outcome === OUTCOMES.ELIGIBLE,
+    reasons: result.reasons,
+    missingInformation: result.missingInformation,
+  };
 }
 
 /**
@@ -391,6 +515,7 @@ exports.matchCourses = async (req, res) => {
     };
 
     const matchedCourses = [];
+    const needsInformationCourses = [];
     // Used only to order results for display — not for eligibility decisions.
     const levelOrder = {
       "Foundation": 1,
@@ -405,21 +530,31 @@ exports.matchCourses = async (req, res) => {
 
     for (const course of courses) {
       // Eligibility is decided solely by the course's actual entry requirements.
-      const { isMatch, reasons } = evaluateCourseRequirements(course, student);
+      const evaluation = evaluateCourseRequirements(course, student);
 
-      if (isMatch) {
+      if (evaluation.outcome === OUTCOMES.ELIGIBLE) {
         matchedCourses.push({
           ...course.toObject(),
-          matchedBecause: reasons,
+          eligibilityStatus: OUTCOMES.ELIGIBLE,
+          matchedBecause: evaluation.reasons,
+        });
+      } else if (evaluation.outcome === OUTCOMES.NEEDS_INFORMATION) {
+        needsInformationCourses.push({
+          ...course.toObject(),
+          eligibilityStatus: OUTCOMES.NEEDS_INFORMATION,
+          missingInformation: evaluation.missingInformation,
         });
       }
     }
 
-    // Sort results: higher-level courses first, then by name
-    matchedCourses.sort((a, b) => {
+    const sortCourses = (a, b) => {
       const diff = (levelOrder[b.awardLevel] || 0) - (levelOrder[a.awardLevel] || 0);
       return diff !== 0 ? diff : a.name.localeCompare(b.name);
-    });
+    };
+
+    // Sort results: higher-level courses first, then by name
+    matchedCourses.sort(sortCourses);
+    needsInformationCourses.sort(sortCourses);
 
     // Fallback suggestions when no direct matches
     let suggestions = [];
@@ -436,7 +571,10 @@ exports.matchCourses = async (req, res) => {
 
       // Suggestions must satisfy the same eligibility rules as direct matches
       suggestions = candidates
-        .filter((course) => evaluateCourseRequirements(course, student).isMatch)
+        .filter(
+          (course) =>
+            evaluateCourseRequirements(course, student).outcome === OUTCOMES.ELIGIBLE
+        )
         .slice(0, 6);
     }
 
@@ -444,6 +582,7 @@ exports.matchCourses = async (req, res) => {
       success: true,
       count: matchedCourses.length,
       courses: matchedCourses,
+      needsInformation: needsInformationCourses,
       suggestions,
     });
   } catch (error) {
@@ -459,3 +598,6 @@ exports.getEducationLevels = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+exports.OUTCOMES = OUTCOMES;
+exports.evaluateCourseRequirements = evaluateCourseRequirements;
