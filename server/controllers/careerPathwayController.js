@@ -332,139 +332,114 @@ function evaluateFieldRequirement(fields, rawField) {
   return eligibleResult([`${providedField} background accepted`]);
 }
 
+function hasSpecificFieldRequirement(req) {
+  const accepted = Array.isArray(req.acceptedFields)
+    ? req.acceptedFields.filter(Boolean)
+    : [];
+  const hasSpecificAccepted = accepted.some((field) => field !== "Any");
+  return hasSpecificAccepted || (req.requiredField && req.requiredField !== "Any");
+}
+
+function resolveAcceptedFields(req) {
+  const accepted = Array.isArray(req.acceptedFields)
+    ? req.acceptedFields.filter(Boolean)
+    : [];
+  const hasSpecificAccepted = accepted.some((field) => field !== "Any");
+
+  if (hasSpecificAccepted) return accepted;
+  if (req.requiredField && req.requiredField !== "Any") return [req.requiredField];
+  return accepted.length > 0 ? accepted : ["Any"];
+}
+
 /**
  * Evaluate a single course against a student's qualification details.
+ * Every configured structured requirement is evaluated in one consistent flow.
  * Returns an explicit outcome: ELIGIBLE, NOT_ELIGIBLE or NEEDS_INFORMATION.
  */
 function evaluateCourseRequirements(course, student) {
-  const {
-    currentQualification,
-    olPasses,
-    olMandatorySubjects,
-    alStream,
-    alPasses,
-    alSubjects,
-    gpa,
-    fieldOfStudy,
-    qualificationName,
-  } = student;
+  const { currentQualification, qualificationName, gpa, fieldOfStudy } = student;
 
   const req = course.entryRequirements || {};
   const acc = createAccumulator();
 
-  // Does this course have explicit qualification acceptance rules?
-  const hasExplicitRules =
-    (req.qualificationTypes && req.qualificationTypes.length > 0) ||
-    (req.qualificationNames && req.qualificationNames.length > 0);
+  const qualificationTypes = Array.isArray(req.qualificationTypes)
+    ? req.qualificationTypes
+    : [];
+  const qualificationNames = Array.isArray(req.qualificationNames)
+    ? req.qualificationNames
+    : [];
+  const hasOLReqs = hasOLRequirements(req);
+  const hasALReqs = hasALRequirements(req);
+  const hasFieldReqs = hasSpecificFieldRequirement(req);
+  const hasGpaReq = req.gpa != null;
 
-  if (hasExplicitRules) {
-    // ----- COURSE WITH EXPLICIT ACCEPTANCE RULES -----
-
-    // 1. Check accepted qualification types
+  // 1. Qualification type
+  if (qualificationTypes.length > 0) {
     acc.apply(
-      evaluateQualificationTypeRequirement(
-        req.qualificationTypes || [],
-        currentQualification
-      )
+      evaluateQualificationTypeRequirement(qualificationTypes, currentQualification)
     );
+  }
 
-    // 2. Check accepted qualification names
+  // 2. Qualification name
+  if (qualificationNames.length > 0) {
     acc.apply(
-      evaluateQualificationNameRequirement(
-        req.qualificationNames || [],
-        qualificationName
-      )
+      evaluateQualificationNameRequirement(qualificationNames, qualificationName)
     );
+  }
 
-    // 3. Check GPA
-    if (req.gpa != null) {
-      acc.apply(evaluateGPARequirement(req.gpa, gpa));
-    }
+  // 3. GPA
+  if (hasGpaReq) {
+    acc.apply(evaluateGPARequirement(req.gpa, gpa));
+  }
 
-    // 4. Check field acceptance
-    const fields =
-      req.acceptedFields && req.acceptedFields.length > 0
-        ? req.acceptedFields
-        : [req.requiredField || "Any"];
-    acc.apply(evaluateFieldRequirement(fields, fieldOfStudy));
+  // 4. Field of study
+  if (hasFieldReqs) {
+    acc.apply(evaluateFieldRequirement(resolveAcceptedFields(req), fieldOfStudy));
+  }
 
-    // 5. O/L academic conditions still apply when configured
-    if (currentQualification === "O/L" && hasOLRequirements(req)) {
+  // 5. O/L requirements
+  if (hasOLReqs) {
+    if (currentQualification === "O/L") {
       acc.apply(evaluateOLRequirements(req, student));
+    } else {
+      // Higher qualifications over-qualify for O/L entry conditions
+      acc.apply(
+        eligibleResult([
+          `${currentQualification} holder — eligible for entry-level course`,
+        ])
+      );
     }
+  }
 
-    // 6. A/L academic conditions still apply when configured
-    if (currentQualification === "A/L" && hasALRequirements(req)) {
+  // 6. A/L requirements
+  if (hasALReqs) {
+    if (currentQualification === "A/L") {
       acc.apply(evaluateALRequirements(req, student));
-    }
-  } else {
-    // ----- COURSE WITHOUT EXPLICIT RULES (fallback by requirements) -----
-
-    const hasOLReqs = hasOLRequirements(req);
-    const hasALReqs = hasALRequirements(req);
-    const hasHigherReqs =
-      req.gpa != null || (req.requiredField && req.requiredField !== "Any");
-
-    if (hasOLReqs) {
-      // This is an O/L-entry course (Certificate, Foundation, some Diploma)
-      if (currentQualification === "O/L") {
-        acc.apply(evaluateOLRequirements(req, student));
-
-        // Additional configured requirements must also be satisfied
-        if (req.gpa != null) {
-          acc.apply(evaluateGPARequirement(req.gpa, gpa));
-        }
-        if (req.requiredField && req.requiredField !== "Any") {
-          acc.apply(evaluateFieldRequirement([req.requiredField], fieldOfStudy));
-        }
-      } else {
-        // A/L, HND, Diploma, Bachelor holders are also eligible (they over-qualify)
-        acc.apply(
-          eligibleResult([
-            `${currentQualification} holder — eligible for entry-level course`,
-          ])
-        );
-      }
-    } else if (hasALReqs) {
-      // This is an A/L-entry course (HND, some Diploma, some Bachelor)
-      if (currentQualification === "O/L") {
-        acc.apply(notEligibleResult()); // O/L alone cannot enter A/L-level courses
-      } else if (currentQualification === "A/L") {
-        acc.apply(evaluateALRequirements(req, student));
-      } else {
-        // Higher-qualification holders are evaluated as before (over-qualified)
-        if (req.alStream && req.alStream !== "Any" && req.alStream !== alStream) {
-          acc.apply(notEligibleResult());
-        } else if (req.alStream && req.alStream !== "Any") {
-          acc.apply(eligibleResult([`${req.alStream} stream`]));
-        }
-
-        if (req.alPasses != null && alPasses != null && alPasses < req.alPasses) {
-          acc.apply(notEligibleResult());
-        } else if (req.alPasses != null && alPasses != null) {
-          acc.apply(eligibleResult([`${req.alPasses}+ A/L passes`]));
-        }
-
-        if (acc.result().outcome !== OUTCOMES.NOT_ELIGIBLE) {
-          acc.apply(eligibleResult([`${currentQualification} holder accepted`]));
-        }
-      }
-    } else if (hasHigherReqs) {
-      // This is a higher-ed course (Bachelor, Master's) with GPA/field requirements
-      if (currentQualification === "O/L") {
-        acc.apply(notEligibleResult()); // O/L alone cannot enter higher-ed courses
-      } else {
-        if (req.gpa != null) {
-          acc.apply(evaluateGPARequirement(req.gpa, gpa));
-        }
-        if (req.requiredField && req.requiredField !== "Any") {
-          acc.apply(evaluateFieldRequirement([req.requiredField], fieldOfStudy));
-        }
+    } else if (currentQualification === "O/L") {
+      const explicitlyAcceptsOL =
+        qualificationTypes.includes("O/L") || qualificationTypes.includes("Any");
+      // O/L applicants cannot satisfy A/L conditions unless the course is an
+      // O/L-entry course (O/L requirements present or O/L explicitly accepted).
+      if (!hasOLReqs && !explicitlyAcceptsOL) {
+        acc.apply(notEligibleResult());
       }
     } else {
-      // No specific requirements — open to anyone
-      acc.apply(eligibleResult(["Open entry"]));
+      // Higher qualifications over-qualify for A/L entry conditions
+      acc.apply(eligibleResult([`${currentQualification} holder accepted`]));
     }
+  }
+
+  // 7. Open entry only when no structured requirements are configured
+  const hasStructuredRequirements =
+    qualificationTypes.length > 0 ||
+    qualificationNames.length > 0 ||
+    hasGpaReq ||
+    hasFieldReqs ||
+    hasOLReqs ||
+    hasALReqs;
+
+  if (!hasStructuredRequirements) {
+    acc.apply(eligibleResult(["Open entry"]));
   }
 
   const result = acc.result();
