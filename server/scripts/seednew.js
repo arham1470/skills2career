@@ -8,6 +8,7 @@ const Internship = require("../models/Internship");
 const Application = require("../models/Application");
 const Institution = require("../models/Institution");
 const Course = require("../models/Course");
+const { seedCareerPathwayData } = require("../utils/seedCareerPathway");
 
 // ============ INTERNSHIP SEED DATA ============
 const employers = [
@@ -398,8 +399,74 @@ const careerPathwayInstitutions = [
   },
 ];
 
+// Default Sri Lankan course metadata so every demo course has complete details.
+const careerPathwayCourseDefaults = {
+  Foundation: {
+    slqfLevel: 1,
+    credits: 30,
+    mediumOfInstruction: ["English"],
+    studyMode: "Full-time",
+    fees: "LKR 85,000",
+  },
+  Certificate: {
+    slqfLevel: 1,
+    nvqLevel: 3,
+    credits: 30,
+    mediumOfInstruction: ["English"],
+    studyMode: "Part-time",
+    fees: "LKR 60,000",
+  },
+  Diploma: {
+    slqfLevel: 3,
+    nvqLevel: 4,
+    credits: 60,
+    mediumOfInstruction: ["English"],
+    studyMode: "Full-time",
+    fees: "LKR 150,000",
+  },
+  HND: {
+    slqfLevel: 4,
+    nvqLevel: 5,
+    credits: 120,
+    mediumOfInstruction: ["English"],
+    studyMode: "Full-time",
+    fees: "LKR 240,000 per year",
+  },
+  Bachelor: {
+    slqfLevel: 6,
+    credits: 120,
+    mediumOfInstruction: ["English"],
+    studyMode: "Full-time",
+    fees: "LKR 420,000 per year",
+  },
+  "Postgraduate Diploma": {
+    slqfLevel: 8,
+    credits: 30,
+    mediumOfInstruction: ["English"],
+    studyMode: "Hybrid",
+    fees: "LKR 350,000",
+  },
+  Master: {
+    slqfLevel: 9,
+    credits: 60,
+    mediumOfInstruction: ["English"],
+    studyMode: "Part-time",
+    fees: "LKR 600,000",
+  },
+  PhD: {
+    slqfLevel: 11,
+    mediumOfInstruction: ["English"],
+    studyMode: "Full-time",
+    fees: "Funded research studentship",
+  },
+};
+
 function buildCareerPathwayCourses(institutions) {
-  return [
+  const institutionNames = new Map(
+    institutions.map((institution) => [String(institution._id), institution.name])
+  );
+
+  const courses = [
     // BCAS Campus (0)
     { institution: institutions[0]._id, name: "HND in Computing", awardLevel: "HND", description: "Higher National Diploma in Computing with software development, database design and networking focus.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2, otherRequirements: "Pass in Mathematics at O/L" } },
     { institution: institutions[0]._id, name: "Diploma in Business Management", awardLevel: "Diploma", description: "Foundation diploma covering business strategy, marketing and management principles.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
@@ -471,29 +538,315 @@ function buildCareerPathwayCourses(institutions) {
     { institution: institutions[11]._id, name: "Diploma in Logistics and Supply Chain", awardLevel: "Diploma", description: "Logistics diploma for O/L qualified students with SAP and inventory management.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics"] } },
     { institution: institutions[11]._id, name: "HND in Marine Engineering", awardLevel: "HND", description: "Marine engineering HND with naval architecture and ship systems modules.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2, otherRequirements: "Science background preferred" } },
     { institution: institutions[11]._id, name: "Foundation in Maritime Studies", awardLevel: "Foundation", description: "Foundation for O/L students to enter maritime and logistics degree programmes.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 5, olMandatorySubjects: ["Mathematics", "Science"] } },
+
+    // ===== Demo courses for Discover Your Pathway testing =====
+
+    // BCAS Campus (0)
+    {
+      institution: institutions[0]._id,
+      name: "Certificate in Accounting and Business",
+      awardLevel: "Certificate",
+      description: "Short certificate covering bookkeeping, business communication and basic financial statements.",
+      duration: "6 months",
+      entryType: "Normal Entry",
+      awardingBody: "BCAS Campus",
+      slqfLevel: 1,
+      nvqLevel: 3,
+      credits: 30,
+      mediumOfInstruction: ["English", "Sinhala"],
+      studyMode: "Part-time",
+      fees: "LKR 55,000",
+      entryRequirements: {
+        qualificationTypes: [],
+        olPasses: 5,
+        olMandatorySubjects: ["Mathematics"],
+        acceptedFields: ["Business / Management", "Any"],
+      },
+    },
+
+    // ESOFT Metro Campus (1)
+    {
+      institution: institutions[1]._id,
+      name: "Certificate in English for Careers",
+      awardLevel: "Certificate",
+      description: "Open-entry certificate focused on workplace English, interview skills and business writing.",
+      duration: "3 months",
+      entryType: "Normal Entry",
+      awardingBody: "ESOFT Metro Campus",
+      slqfLevel: 1,
+      nvqLevel: 2,
+      credits: 15,
+      mediumOfInstruction: ["English", "Sinhala"],
+      studyMode: "Online",
+      fees: "LKR 35,000",
+      entryRequirements: { openEntry: true, acceptedFields: ["Any"] },
+    },
+
+    // ICBT Campus (2)
+    {
+      institution: institutions[2]._id,
+      name: "HND in Quantity Surveying",
+      awardLevel: "HND",
+      description: "Higher National Diploma covering construction measurement, cost planning and contract administration.",
+      duration: "2 years",
+      entryType: "Normal Entry",
+      awardingBody: "ICBT Campus",
+      slqfLevel: 4,
+      nvqLevel: 5,
+      credits: 120,
+      mediumOfInstruction: ["English"],
+      studyMode: "Full-time",
+      fees: "LKR 240,000 per year",
+      entryRequirements: {
+        qualificationTypes: [],
+        alStream: "Any",
+        alPasses: 2,
+        acceptedFields: ["Any"],
+        otherRequirements: "Pass in Mathematics at O/L",
+      },
+    },
+
+    // SLIIT (3)
+    {
+      institution: institutions[3]._id,
+      name: "BSc (Hons) Engineering",
+      awardLevel: "Bachelor",
+      description: "Engineering honours degree with a common first year and civil, mechanical or electrical specialisations.",
+      duration: "4 years",
+      entryType: "Normal Entry",
+      awardingBody: "SLIIT",
+      slqfLevel: 6,
+      credits: 120,
+      mediumOfInstruction: ["English"],
+      studyMode: "Full-time",
+      fees: "LKR 480,000 per year",
+      entryRequirements: {
+        qualificationTypes: [],
+        alStream: "Physical Science",
+        alPasses: 2,
+        alMandatorySubjects: ["Combined Mathematics"],
+        alSubjectCombinations: [
+          ["Combined Mathematics", "Physics"],
+          ["Combined Mathematics", "Chemistry"],
+        ],
+        acceptedFields: ["Any"],
+        otherRequirements: "A/L Physical Science stream with Combined Mathematics and Physics or Chemistry",
+      },
+    },
+    {
+      institution: institutions[3]._id,
+      name: "Postgraduate Diploma in Data Science",
+      awardLevel: "Postgraduate Diploma",
+      description: "One-year postgraduate diploma covering statistics, machine learning and data engineering.",
+      duration: "1 year",
+      entryType: "Normal Entry",
+      awardingBody: "SLIIT",
+      slqfLevel: 8,
+      credits: 30,
+      mediumOfInstruction: ["English"],
+      studyMode: "Hybrid",
+      fees: "LKR 350,000",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 2.5,
+        minCredits: 90,
+        acceptedQualificationLevels: ["SLQF 6"],
+        acceptedFields: ["IT / Computing", "Science", "Engineering", "Any"],
+        requiredField: "IT / Computing",
+        otherRequirements: "Bachelor's degree with at least 90 credits",
+      },
+    },
+
+    // NSBM Green University (4)
+    {
+      institution: institutions[4]._id,
+      name: "MSc in Business Analytics",
+      awardLevel: "Master",
+      description: "Master's programme combining predictive analytics, data visualisation and business strategy.",
+      duration: "18 months",
+      entryType: "Normal Entry",
+      awardingBody: "NSBM Green University",
+      slqfLevel: 9,
+      credits: 45,
+      mediumOfInstruction: ["English"],
+      studyMode: "Hybrid",
+      fees: "LKR 520,000",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 2.75,
+        acceptedAwardingBodies: [
+          "University of Colombo",
+          "SLIIT",
+          "NSBM Green University",
+          "University of Peradeniya",
+        ],
+        acceptedFields: ["IT / Computing", "Business / Management", "Any"],
+        requiredField: "IT / Computing",
+        otherRequirements: "Bachelor's degree in a related field",
+      },
+    },
+
+    // University of Colombo (5)
+    {
+      institution: institutions[5]._id,
+      name: "BSc in Nursing",
+      awardLevel: "Bachelor",
+      description: "Four-year nursing degree preparing graduates for clinical practice and community health leadership.",
+      duration: "4 years",
+      entryType: "Normal Entry",
+      awardingBody: "University of Colombo",
+      slqfLevel: 6,
+      credits: 120,
+      mediumOfInstruction: ["English", "Sinhala"],
+      studyMode: "Full-time",
+      fees: "Government-funded (no tuition fee)",
+      entryRequirements: {
+        qualificationTypes: [],
+        alStream: "Biological Science",
+        alPasses: 3,
+        alMandatorySubjects: ["Biology"],
+        acceptedFields: ["Any"],
+        otherRequirements: "A/L Biological Science stream with passes in Biology, Chemistry and Physics",
+      },
+    },
+    {
+      institution: institutions[5]._id,
+      name: "Master of Business Administration (MBA)",
+      awardLevel: "Master",
+      description: "Part-time MBA for working professionals covering leadership, finance, marketing and strategy.",
+      duration: "2 years",
+      entryType: "Normal Entry",
+      awardingBody: "University of Colombo",
+      slqfLevel: 9,
+      credits: 60,
+      mediumOfInstruction: ["English"],
+      studyMode: "Part-time",
+      fees: "LKR 650,000",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 2.5,
+        acceptedFields: ["Business / Management", "Any"],
+        requiredField: "Business / Management",
+        otherRequirements: "Bachelor's degree and at least two years of work experience",
+      },
+    },
+    {
+      institution: institutions[5]._id,
+      name: "PhD in Computer Science",
+      awardLevel: "PhD",
+      description: "Research doctorate in computer science covering artificial intelligence, cybersecurity and distributed systems.",
+      duration: "3-4 years",
+      entryType: "Normal Entry",
+      awardingBody: "University of Colombo",
+      slqfLevel: 11,
+      mediumOfInstruction: ["English"],
+      studyMode: "Full-time",
+      fees: "Funded research studentship available",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 3,
+        acceptedFields: ["IT / Computing", "Engineering", "Any"],
+        requiredField: "IT / Computing",
+        otherRequirements: "Strong academic record and research proposal",
+      },
+    },
+
+    // APIIT Sri Lanka (7)
+    {
+      institution: institutions[7]._id,
+      name: "Diploma in Information Technology",
+      awardLevel: "Diploma",
+      description: "Practical IT diploma covering programming, networking, databases and web development.",
+      duration: "1 year",
+      entryType: "Normal Entry",
+      awardingBody: "APIIT Sri Lanka",
+      slqfLevel: 3,
+      nvqLevel: 4,
+      credits: 60,
+      mediumOfInstruction: ["English"],
+      studyMode: "Full-time",
+      fees: "LKR 165,000",
+      entryRequirements: {
+        qualificationTypes: [],
+        olPasses: 6,
+        olMandatorySubjects: ["Mathematics", "English"],
+        acceptedFields: ["Any"],
+      },
+    },
+    {
+      institution: institutions[7]._id,
+      name: "MSc in Project Management",
+      awardLevel: "Master",
+      description: "Master's degree in project management for HND and Bachelor's graduates leading technical teams.",
+      duration: "1 year",
+      entryType: "Normal Entry",
+      awardingBody: "APIIT Sri Lanka",
+      slqfLevel: 9,
+      credits: 60,
+      mediumOfInstruction: ["English"],
+      studyMode: "Part-time",
+      fees: "LKR 580,000",
+      entryRequirements: {
+        qualificationTypes: ["HND", "Bachelor"],
+        gpa: 2.5,
+        acceptedFields: ["Any"],
+        otherRequirements: "HND with GPA 2.5 or a Bachelor's degree",
+      },
+    },
+
+    // Royal Institute Colombo (9)
+    {
+      institution: institutions[9]._id,
+      name: "Diploma in Tourism and Hospitality Management",
+      awardLevel: "Diploma",
+      description: "Diploma covering tourism operations, hospitality service and event management with industry visits.",
+      duration: "1 year",
+      entryType: "Normal Entry",
+      awardingBody: "Royal Institute Colombo",
+      slqfLevel: 3,
+      nvqLevel: 4,
+      credits: 60,
+      mediumOfInstruction: ["English", "Sinhala"],
+      studyMode: "Full-time",
+      fees: "LKR 130,000",
+      entryRequirements: {
+        qualificationTypes: [],
+        olPasses: 5,
+        acceptedFields: ["Any"],
+        otherRequirements: "Pass in English at O/L",
+      },
+    },
   ];
+
+  return courses.map((course) => {
+    const institutionName = institutionNames.get(String(course.institution));
+    return {
+      ...careerPathwayCourseDefaults[course.awardLevel],
+      ...(institutionName ? { awardingBody: institutionName } : {}),
+      ...course,
+    };
+  });
 }
 
 async function seedCareerPathway() {
   console.log("--- Seeding Career Pathway Data ---\n");
 
-  await Institution.deleteMany({});
-  await Course.deleteMany({});
-  console.log("Cleared existing Career Pathway data.");
+  const reset = process.argv.includes("--reset");
+  await seedCareerPathwayData({
+    Institution,
+    Course,
+    institutionsData: careerPathwayInstitutions,
+    buildCourses: buildCareerPathwayCourses,
+    reset,
+  });
 
-  const institutions = await Institution.insertMany(careerPathwayInstitutions);
-  console.log(`Inserted ${institutions.length} institutions.`);
-
-  const courses = buildCareerPathwayCourses(institutions);
-
-  await Course.insertMany(courses);
-  console.log(`Inserted ${courses.length} courses.\n`);
-  console.log("Career Pathway test scenarios:");
-  console.log("- O/L with 6 passes + Math + English: ~14 courses");
-  console.log("- A/L with 2 passes (Any stream): ~8 courses");
-  console.log("- Diploma holder: should now see HND programmes");
-  console.log("- HND holder: should now see Bachelor Top-Up programmes");
-  console.log("- Bachelor with GPA 2.5+: ~10 courses\n");
+  console.log("\nCareer Pathway test scenarios:");
+  console.log("- O/L with 6 passes + Math + English: certificates, diplomas and open-entry courses");
+  console.log("- A/L Physical Science, 2 passes, Combined Mathematics + Physics: BSc (Hons) Engineering eligible");
+  console.log("- A/L Biological Science, 3 passes, Biology: BSc in Nursing eligible");
+  console.log("- Diploma holder: HND programmes");
+  console.log("- HND with GPA 2.5+: top-up BSc and MSc in Project Management");
+  console.log("- Bachelor with GPA 3, SLQF 6, 90+ credits, awarding body University of Colombo: PGDip Data Science, MBA, MSc Business Analytics, PhD\n");
 }
 
 // ============ MAIN SEED ============
