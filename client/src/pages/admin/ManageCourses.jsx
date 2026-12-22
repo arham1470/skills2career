@@ -14,7 +14,39 @@ const awardLevels = [
   "Master",
   "PhD",
 ];
-const alStreams = ["Arts", "Commerce", "Science", "Technology", "Any"];
+const alStreams = [
+  "Arts",
+  "Commerce",
+  "Science",
+  "Technology",
+  "Biological Science",
+  "Physical Science",
+  "Engineering Technology",
+  "Biosystems Technology",
+  "Any",
+];
+const alSubjectOptions = [
+  "Combined Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Higher Mathematics",
+  "Agriculture",
+  "ICT",
+  "Business Studies",
+  "Accounting",
+  "Economics",
+  "Business Statistics",
+  "Geography",
+  "Political Science",
+  "History",
+  "Sinhala",
+  "Tamil",
+  "English",
+  "Engineering Technology",
+  "Science for Technology",
+  "Bio Systems Technology",
+];
 const olSubjects = [
   "Mathematics", "Science", "English", "Sinhala", "Tamil",
   "History", "Geography", "Commerce", "ICT", "Music", "Art"
@@ -61,6 +93,8 @@ const ManageCourses = () => {
     olMandatorySubjects: [],
     alStream: "",
     alPasses: "",
+    alMandatorySubjects: [],
+    alSubjectCombinations: [],
     gpa: "",
     acceptedFields: ["Any"],
     requiredField: "Any",
@@ -127,6 +161,8 @@ const ManageCourses = () => {
         olMandatorySubjects: er.olMandatorySubjects || [],
         alStream: er.alStream || "",
         alPasses: er.alPasses?.toString() || "",
+        alMandatorySubjects: er.alMandatorySubjects || [],
+        alSubjectCombinations: er.alSubjectCombinations || [],
         gpa: er.gpa?.toString() || "",
         acceptedFields: er.acceptedFields || ["Any"],
         requiredField: er.requiredField || "Any",
@@ -177,6 +213,8 @@ const ManageCourses = () => {
           olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
           alStream: er.alStream || null,
           alPasses: er.alPasses !== "" ? parseInt(er.alPasses) : null,
+          alMandatorySubjects: er.alMandatorySubjects || [],
+          alSubjectCombinations: er.alSubjectCombinations || [],
           gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
           acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
           requiredField: er.requiredField || "Any",
@@ -463,7 +501,11 @@ const ManageCourses = () => {
                     </>
                   )}
 
-                  {form.entryRequirements.qualificationTypes.includes("A/L") && (
+                  {(form.entryRequirements.qualificationTypes.includes("A/L") ||
+                    form.entryRequirements.alStream ||
+                    form.entryRequirements.alPasses !== "" ||
+                    form.entryRequirements.alMandatorySubjects.length > 0 ||
+                    form.entryRequirements.alSubjectCombinations.length > 0) && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Required Stream</label>
@@ -490,6 +532,55 @@ const ManageCourses = () => {
                             <option key={n} value={n}>{n} passes</option>
                           ))}
                         </select>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Mandatory A/L Subjects (Optional)</label>
+                        <input
+                          list="admin-al-subjects"
+                          value={form.entryRequirements.alMandatorySubjects.join(", ")}
+                          onChange={(e) =>
+                            handleReqChange(
+                              "alMandatorySubjects",
+                              e.target.value
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                            )
+                          }
+                          placeholder="e.g., Combined Mathematics, Physics"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                        />
+                        <datalist id="admin-al-subjects">
+                          {alSubjectOptions.map((subject) => (
+                            <option key={subject} value={subject} />
+                          ))}
+                        </datalist>
+                        <p className="text-[10px] text-gray-400 mt-1">Comma-separated. Leave empty if no specific subjects are required.</p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Accepted A/L Subject Combinations (Optional)</label>
+                        <input
+                          value={form.entryRequirements.alSubjectCombinations
+                            .map((combo) => combo.join(" + "))
+                            .join("; ")}
+                          onChange={(e) =>
+                            handleReqChange(
+                              "alSubjectCombinations",
+                              e.target.value
+                                .split(";")
+                                .map((group) =>
+                                  group
+                                    .split("+")
+                                    .map((s) => s.trim())
+                                    .filter(Boolean)
+                                )
+                                .filter((combo) => combo.length > 0)
+                            )
+                          }
+                          placeholder="e.g., Combined Mathematics + Physics; Combined Mathematics + Chemistry"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">Semicolon-separated combinations; use + between subjects. Student must satisfy at least one combination.</p>
                       </div>
                     </>
                   )}

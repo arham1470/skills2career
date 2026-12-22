@@ -31,6 +31,8 @@ test("Course schema separates awardLevel from entryRequirements", () => {
   assert.ok(Course.schema.path("entryRequirements.olMandatorySubjects"));
   assert.ok(Course.schema.path("entryRequirements.alStream"));
   assert.ok(Course.schema.path("entryRequirements.alPasses"));
+  assert.ok(Course.schema.path("entryRequirements.alMandatorySubjects"));
+  assert.ok(Course.schema.path("entryRequirements.alSubjectCombinations"));
   assert.ok(Course.schema.path("entryRequirements.gpa"));
   assert.ok(Course.schema.path("entryRequirements.acceptedFields"));
   assert.ok(Course.schema.path("entryRequirements.requiredField"));
@@ -324,4 +326,63 @@ test("seednew.js representative courses map to the correct award and entry requi
   const msc = byName("MSc in Information Technology");
   assert.equal(msc.awardLevel, "Master");
   assert.deepEqual(msc.entryRequirements.qualificationTypes, ["Bachelor"]);
+});
+
+test("Course schema supports Sri Lankan A/L streams and subject requirements", () => {
+  for (const stream of [
+    "Biological Science",
+    "Physical Science",
+    "Engineering Technology",
+    "Biosystems Technology",
+  ]) {
+    assert.ok(Course.AL_STREAMS.includes(stream), `${stream} should be a supported stream`);
+  }
+
+  const course = new Course({
+    name: "BSc Physical Science",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 2,
+      alMandatorySubjects: ["Combined Mathematics", "Physics"],
+      alSubjectCombinations: [
+        ["Combined Mathematics", "Physics"],
+        ["Combined Mathematics", "Chemistry"],
+      ],
+    },
+  });
+
+  assert.equal(course.validateSync(), undefined);
+  assert.equal(course.entryRequirements.alStream, "Physical Science");
+  assert.deepEqual(course.entryRequirements.alMandatorySubjects, [
+    "Combined Mathematics",
+    "Physics",
+  ]);
+  assert.equal(course.entryRequirements.alSubjectCombinations.length, 2);
+});
+
+test("normalizeLegacyCourse carries A/L subject requirements when present", () => {
+  const result = normalizeLegacyCourse({
+    name: "BSc Engineering",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "A/L",
+    requirements: {
+      alStream: "Physical Science",
+      alPasses: 3,
+      alMandatorySubjects: ["Combined Mathematics", "Physics"],
+      alSubjectCombinations: [["Combined Mathematics", "Physics"]],
+    },
+  });
+
+  assert.equal(result.awardLevel, "Bachelor");
+  assert.equal(result.entryRequirements.alStream, "Physical Science");
+  assert.equal(result.entryRequirements.alPasses, 3);
+  assert.deepEqual(result.entryRequirements.alMandatorySubjects, [
+    "Combined Mathematics",
+    "Physics",
+  ]);
+  assert.deepEqual(result.entryRequirements.alSubjectCombinations, [
+    ["Combined Mathematics", "Physics"],
+  ]);
 });

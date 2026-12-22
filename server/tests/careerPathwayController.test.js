@@ -576,3 +576,309 @@ test("fallback suggestions respect O/L eligibility", async () => {
     restore();
   }
 });
+
+test("A/L stream and pass requirements are enforced for matching and rejected when missing", async () => {
+  const hndBusiness = makeCourse({
+    name: "HND in Business",
+    awardLevel: "HND",
+    entryRequirements: { alStream: "Commerce", alPasses: 2 },
+  });
+
+  const restore = stubCourseFind([hndBusiness]);
+  try {
+    const commerce = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 2,
+    });
+    assert.equal(commerce.body.count, 1);
+    assert.ok(commerce.body.courses[0].matchedBecause.includes("Commerce stream"));
+    assert.ok(commerce.body.courses[0].matchedBecause.includes("2+ A/L passes"));
+
+    const science = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Science",
+      alPasses: 2,
+    });
+    assert.equal(science.body.count, 0);
+
+    const arts = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Arts",
+      alPasses: 2,
+    });
+    assert.equal(arts.body.count, 0);
+
+    const tooFewPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 1,
+    });
+    assert.equal(tooFewPasses.body.count, 0);
+
+    const missingPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+    });
+    assert.equal(missingPasses.body.count, 0);
+
+    const invalidPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: "two",
+    });
+    assert.equal(invalidPasses.body.count, 0);
+
+    const missingStream = await callMatch({
+      currentQualification: "A/L",
+      alPasses: 2,
+    });
+    assert.equal(missingStream.body.count, 0);
+
+    // Case/whitespace normalization
+    const normalized = await callMatch({
+      currentQualification: "A/L",
+      alStream: " commerce ",
+      alPasses: 2,
+    });
+    assert.equal(normalized.body.count, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("A/L Any-stream course accepts any stream but still enforces passes", async () => {
+  const course = makeCourse({
+    name: "HND in Computing",
+    awardLevel: "HND",
+    entryRequirements: { alStream: "Any", alPasses: 2 },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const science = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Science",
+      alPasses: 2,
+    });
+    assert.equal(science.body.count, 1);
+
+    const missingStream = await callMatch({
+      currentQualification: "A/L",
+      alPasses: 2,
+    });
+    assert.equal(missingStream.body.count, 1);
+
+    const tooFew = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Arts",
+      alPasses: 1,
+    });
+    assert.equal(tooFew.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("Sri Lankan specific A/L streams match broad streams but not unrelated specific streams", async () => {
+  const courses = [
+    makeCourse({
+      name: "BSc Science",
+      awardLevel: "Bachelor",
+      entryRequirements: { alStream: "Science", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "BSc Biological Science",
+      awardLevel: "Bachelor",
+      entryRequirements: { alStream: "Biological Science", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "BEng Technology",
+      awardLevel: "Bachelor",
+      entryRequirements: { alStream: "Engineering Technology", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "BSc Technology",
+      awardLevel: "Bachelor",
+      entryRequirements: { alStream: "Technology", alPasses: 2 },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const bio = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Biological Science",
+      alPasses: 2,
+    });
+    const bioNames = bio.body.courses.map((c) => c.name).sort();
+    assert.deepEqual(bioNames, ["BSc Biological Science", "BSc Science"]);
+
+    const physical = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 2,
+    });
+    const physicalNames = physical.body.courses.map((c) => c.name).sort();
+    assert.deepEqual(physicalNames, ["BSc Science"]);
+
+    const engTech = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Engineering Technology",
+      alPasses: 2,
+    });
+    const engTechNames = engTech.body.courses.map((c) => c.name).sort();
+    assert.deepEqual(engTechNames, ["BEng Technology", "BSc Technology"]);
+  } finally {
+    restore();
+  }
+});
+
+test("A/L requirements are enforced when a course also has explicit acceptance rules", async () => {
+  const course = makeCourse({
+    name: "Explicit A/L Course",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["A/L"],
+      acceptedFields: ["Any"],
+      alStream: "Commerce",
+      alPasses: 2,
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const eligible = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 2,
+    });
+    assert.equal(eligible.body.count, 1);
+
+    const wrongStream = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Science",
+      alPasses: 2,
+    });
+    assert.equal(wrongStream.body.count, 0);
+
+    const tooFewPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 1,
+    });
+    assert.equal(tooFewPasses.body.count, 0);
+
+    const missingPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+    });
+    assert.equal(missingPasses.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("A/L mandatory subjects are validated", async () => {
+  const course = makeCourse({
+    name: "BSc Physical Science",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 2,
+      alMandatorySubjects: ["Combined Mathematics", "Physics"],
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const eligible = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Combined Mathematics", "Physics", "Chemistry"],
+    });
+    assert.equal(eligible.body.count, 1);
+    assert.ok(
+      eligible.body.courses[0].matchedBecause.some((r) =>
+        r.startsWith("Required subjects:")
+      )
+    );
+
+    const normalized = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["combined mathematics ", "PHYSICS"],
+    });
+    assert.equal(normalized.body.count, 1);
+
+    const missingSubject = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Combined Mathematics"],
+    });
+    assert.equal(missingSubject.body.count, 0);
+
+    const missingSubjects = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+    });
+    assert.equal(missingSubjects.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("A/L subject combinations require at least one complete combination", async () => {
+  const course = makeCourse({
+    name: "BSc Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 2,
+      alSubjectCombinations: [
+        ["Combined Mathematics", "Physics"],
+        ["Combined Mathematics", "Chemistry"],
+      ],
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const physicsCombo = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Combined Mathematics", "Physics", "Chemistry"],
+    });
+    assert.equal(physicsCombo.body.count, 1);
+
+    const chemistryCombo = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Combined Mathematics", "Chemistry"],
+    });
+    assert.equal(chemistryCombo.body.count, 1);
+
+    const incomplete = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Physics", "Chemistry"],
+    });
+    assert.equal(incomplete.body.count, 0);
+
+    const missingSubjects = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+    });
+    assert.equal(missingSubjects.body.count, 0);
+  } finally {
+    restore();
+  }
+});

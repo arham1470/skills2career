@@ -10,6 +10,120 @@ function normalizeSubject(subject) {
   return String(subject).trim().toLowerCase();
 }
 
+const STREAM_ALIASES = {
+  "arts": "arts",
+  "commerce": "commerce",
+  "science": "science",
+  "biological science": "biological science",
+  "bio science": "biological science",
+  "physical science": "physical science",
+  "technology": "technology",
+  "engineering technology": "engineering technology",
+  "engineering tech": "engineering technology",
+  "biosystems technology": "biosystems technology",
+  "bio systems technology": "biosystems technology",
+  "any": "any",
+};
+
+function canonicalStream(stream) {
+  if (typeof stream !== "string") return null;
+  const normalized = stream
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ");
+  if (!normalized) return null;
+  return STREAM_ALIASES[normalized] || normalized;
+}
+
+function streamMatches(requiredStream, studentStream) {
+  const required = canonicalStream(requiredStream);
+  if (!required || required === "any") return true;
+
+  const student = canonicalStream(studentStream);
+  if (!student) return false;
+  if (required === student) return true;
+
+  // Broad streams cover their specific Sri Lankan stream variants
+  if (required === "science") {
+    return student === "biological science" || student === "physical science";
+  }
+  if (required === "technology") {
+    return student === "engineering technology" || student === "biosystems technology";
+  }
+  return false;
+}
+
+function hasALRequirements(req) {
+  return Boolean(
+    req.alStream ||
+      req.alPasses != null ||
+      (Array.isArray(req.alMandatorySubjects) && req.alMandatorySubjects.length > 0) ||
+      (Array.isArray(req.alSubjectCombinations) && req.alSubjectCombinations.length > 0)
+  );
+}
+
+/**
+ * Evaluate A/L admission conditions.
+ * Missing or invalid information never counts as satisfying a requirement.
+ */
+function evaluateALRequirements(req, student) {
+  const reasons = [];
+
+  if (req.alStream && canonicalStream(req.alStream) !== "any") {
+    if (!streamMatches(req.alStream, student.alStream)) {
+      return { eligible: false, reasons };
+    }
+    reasons.push(`${req.alStream} stream`);
+  }
+
+  if (req.alPasses != null) {
+    const userPasses = toFiniteNumber(student.alPasses);
+    if (userPasses == null || userPasses < 0 || userPasses < req.alPasses) {
+      return { eligible: false, reasons };
+    }
+    reasons.push(`${req.alPasses}+ A/L passes`);
+  }
+
+  const mandatorySubjects = Array.isArray(req.alMandatorySubjects)
+    ? req.alMandatorySubjects.map(normalizeSubject).filter(Boolean)
+    : [];
+
+  if (mandatorySubjects.length > 0) {
+    if (!Array.isArray(student.alSubjects)) {
+      return { eligible: false, reasons };
+    }
+    const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
+    if (!mandatorySubjects.every((subject) => userSubjects.includes(subject))) {
+      return { eligible: false, reasons };
+    }
+    reasons.push(`Required subjects: ${req.alMandatorySubjects.join(", ")}`);
+  }
+
+  const combinations = Array.isArray(req.alSubjectCombinations)
+    ? req.alSubjectCombinations
+        .filter((combo) => Array.isArray(combo) && combo.length > 0)
+        .map((combo) => combo.map(normalizeSubject).filter(Boolean))
+        .filter((combo) => combo.length > 0)
+    : [];
+
+  if (combinations.length > 0) {
+    if (!Array.isArray(student.alSubjects)) {
+      return { eligible: false, reasons };
+    }
+    const userSubjects = student.alSubjects.map(normalizeSubject).filter(Boolean);
+    const matchedCombination = combinations.find((combo) =>
+      combo.every((subject) => userSubjects.includes(subject))
+    );
+    if (!matchedCombination) {
+      return { eligible: false, reasons };
+    }
+    reasons.push(`Subject combination: ${matchedCombination.join(" + ")}`);
+  }
+
+  return { eligible: true, reasons };
+}
+
 function hasOLRequirements(req) {
   return (
     req.olPasses != null ||
@@ -61,6 +175,7 @@ function evaluateCourseRequirements(course, student) {
     olMandatorySubjects,
     alStream,
     alPasses,
+    alSubjects,
     gpa,
     fieldOfStudy,
     qualificationName,
@@ -135,11 +250,21 @@ function evaluateCourseRequirements(course, student) {
         reasons.push(...olResult.reasons);
       }
     }
+
+    // 6. A/L academic conditions still apply when configured
+    if (isMatch && currentQualification === "A/L" && hasALRequirements(req)) {
+      const alResult = evaluateALRequirements(req, student);
+      if (!alResult.eligible) {
+        isMatch = false;
+      } else {
+        reasons.push(...alResult.reasons);
+      }
+    }
   } else {
     // ----- COURSE WITHOUT EXPLICIT RULES (fallback by requirements) -----
 
     const hasOLReqs = hasOLRequirements(req);
-    const hasALReqs = req.alStream || req.alPasses != null;
+    const hasALReqs = hasALRequirements(req);
     const hasHigherReqs = req.gpa != null || (req.requiredField && req.requiredField !== "Any");
 
     if (hasOLReqs) {
@@ -177,7 +302,15 @@ function evaluateCourseRequirements(course, student) {
       // This is an A/L-entry course (HND, some Diploma, some Bachelor)
       if (currentQualification === "O/L") {
         isMatch = false; // O/L alone cannot enter A/L-level courses
+      } else if (currentQualification === "A/L") {
+        const alResult = evaluateALRequirements(req, student);
+        if (!alResult.eligible) {
+          isMatch = false;
+        } else {
+          reasons.push(...alResult.reasons);
+        }
       } else {
+        // Higher-qualification holders are evaluated as before (over-qualified)
         if (req.alStream && req.alStream !== "Any" && req.alStream !== alStream) {
           isMatch = false;
         } else if (isMatch && req.alStream && req.alStream !== "Any") {
@@ -188,7 +321,7 @@ function evaluateCourseRequirements(course, student) {
         } else if (isMatch && req.alPasses != null) {
           reasons.push(`${req.alPasses}+ A/L passes`);
         }
-        if (currentQualification !== "A/L" && isMatch) {
+        if (isMatch) {
           reasons.push(`${currentQualification} holder accepted`);
         }
       }
@@ -232,6 +365,7 @@ exports.matchCourses = async (req, res) => {
       olMandatorySubjects,
       alStream,
       alPasses,
+      alSubjects,
       gpa,
       fieldOfStudy,
       qualificationName,
@@ -250,6 +384,7 @@ exports.matchCourses = async (req, res) => {
       olMandatorySubjects,
       alStream,
       alPasses,
+      alSubjects,
       gpa,
       fieldOfStudy,
       qualificationName,

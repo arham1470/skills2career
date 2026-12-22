@@ -461,6 +461,25 @@ const CareerPathwayResults = () => {
                         <span>{selectedCourse.entryRequirements.alPasses}+ A/L passes required</span>
                       </div>
                     )}
+                    {selectedCourse.entryRequirements?.alMandatorySubjects?.length > 0 && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Mandatory A/L subjects: <strong className="text-gray-900">{selectedCourse.entryRequirements.alMandatorySubjects.join(", ")}</strong></span>
+                      </div>
+                    )}
+                    {selectedCourse.entryRequirements?.alSubjectCombinations?.length > 0 && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>
+                          Accepted A/L combinations:{" "}
+                          <strong className="text-gray-900">
+                            {selectedCourse.entryRequirements.alSubjectCombinations
+                              .map((combo) => combo.join(" + "))
+                              .join("; ")}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
                     {selectedCourse.entryRequirements?.gpa != null && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -495,6 +514,8 @@ const CareerPathwayResults = () => {
                      !selectedCourse.entryRequirements?.olMandatorySubjects?.length &&
                      !selectedCourse.entryRequirements?.alStream &&
                      !selectedCourse.entryRequirements?.alPasses &&
+                     !selectedCourse.entryRequirements?.alMandatorySubjects?.length &&
+                     !selectedCourse.entryRequirements?.alSubjectCombinations?.length &&
                      !selectedCourse.entryRequirements?.gpa &&
                      !selectedCourse.entryRequirements?.requiredField &&
                      !selectedCourse.entryRequirements?.otherRequirements &&

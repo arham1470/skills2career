@@ -19,7 +19,46 @@ const olSubjects = [
   "History", "Geography", "Commerce", "ICT", "Music", "Art"
 ];
 
-const alStreams = ["Arts", "Commerce", "Science", "Technology", "Any"];
+const alStreams = [
+  "Arts",
+  "Commerce",
+  "Science",
+  "Technology",
+  "Biological Science",
+  "Physical Science",
+  "Engineering Technology",
+  "Biosystems Technology",
+  "Any",
+];
+
+const alSubjects = [
+  "Combined Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Higher Mathematics",
+  "Agriculture",
+  "ICT",
+  "Business Studies",
+  "Accounting",
+  "Economics",
+  "Business Statistics",
+  "Geography",
+  "Political Science",
+  "History",
+  "Sinhala",
+  "Tamil",
+  "English",
+  "Art",
+  "Dancing",
+  "Music",
+  "Drama",
+  "Home Science",
+  "Health Science",
+  "Engineering Technology",
+  "Science for Technology",
+  "Bio Systems Technology",
+];
 
 const fieldsOfStudy = [
   "Any",
@@ -55,6 +94,7 @@ const CareerPathway = () => {
     olMandatorySubjects: [],
     alStream: "",
     alPasses: "",
+    alSubjects: [],
     gpa: "",
     fieldOfStudy: "",
     qualificationName: "",
@@ -76,6 +116,18 @@ const CareerPathway = () => {
     });
   };
 
+  const toggleAlSubject = (subject) => {
+    setFormData((prev) => {
+      const exists = prev.alSubjects.includes(subject);
+      return {
+        ...prev,
+        alSubjects: exists
+          ? prev.alSubjects.filter((s) => s !== subject)
+          : [...prev.alSubjects, subject],
+      };
+    });
+  };
+
   const handleFindCourses = async () => {
     setLoading(true);
     try {
@@ -89,6 +141,7 @@ const CareerPathway = () => {
       } else if (formData.currentQualification === "A/L") {
         payload.alStream = formData.alStream;
         payload.alPasses = formData.alPasses ? parseInt(formData.alPasses) : null;
+        payload.alSubjects = formData.alSubjects;
       } else {
         payload.gpa = formData.gpa ? parseFloat(formData.gpa) : null;
         payload.fieldOfStudy = formData.fieldOfStudy || "Any";
@@ -136,6 +189,7 @@ const CareerPathway = () => {
     if (formData.currentQualification === "A/L") {
       if (formData.alStream) items.push({ label: "A/L Stream", value: formData.alStream });
       if (formData.alPasses !== "") items.push({ label: "A/L Passes", value: `${formData.alPasses} passes` });
+      if (formData.alSubjects.length > 0) items.push({ label: "Subjects", value: formData.alSubjects.join(", ") });
     }
     if (["Diploma", "HND", "Bachelor"].includes(formData.currentQualification)) {
       if (formData.qualificationName) items.push({ label: "Qualification", value: formData.qualificationName });
@@ -358,6 +412,30 @@ const CareerPathway = () => {
                             placeholder="Select passes"
                             options={[0, 1, 2, 3, 4].map((num) => ({ value: String(num), label: `${num} passes` }))}
                           />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-bold text-gray-800 mb-3">A/L Subjects Passed (Optional)</label>
+                          <div className="flex flex-wrap gap-2.5">
+                            {alSubjects.map((subject) => {
+                              const selected = formData.alSubjects.includes(subject);
+                              return (
+                                <button
+                                  key={subject}
+                                  type="button"
+                                  onClick={() => toggleAlSubject(subject)}
+                                  className={`px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all duration-200 flex items-center ${
+                                    selected
+                                      ? "bg-primary-50 text-primary-700 border-primary-500 shadow-sm shadow-primary-100"
+                                      : "bg-white text-gray-600 border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                                  }`}
+                                >
+                                  {selected && <Check className="w-4 h-4 mr-1.5 text-primary-600" />}
+                                  {subject}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-xs text-gray-400 mt-3 font-medium">Select the subjects you have passed to match course subject requirements</p>
                         </div>
                       </div>
                     )}

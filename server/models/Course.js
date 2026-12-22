@@ -13,7 +13,18 @@ const AWARD_LEVELS = [
 
 const QUALIFICATION_TYPES = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
 
-const AL_STREAMS = ["Arts", "Commerce", "Science", "Technology", "Any", null];
+const AL_STREAMS = [
+  "Arts",
+  "Commerce",
+  "Science",
+  "Technology",
+  "Biological Science",
+  "Physical Science",
+  "Engineering Technology",
+  "Biosystems Technology",
+  "Any",
+  null,
+];
 
 const FIELDS_OF_STUDY = [
   "Any",
@@ -62,6 +73,15 @@ const entryRequirementsSchema = new mongoose.Schema(
       min: 0,
       max: 4,
       default: null,
+    },
+    alMandatorySubjects: {
+      type: [String],
+      default: [],
+    },
+    // Each inner array is an acceptable subject combination (OR across combinations, AND within each)
+    alSubjectCombinations: {
+      type: [[String]],
+      default: [],
     },
     // Higher-education academic conditions
     gpa: {

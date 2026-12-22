@@ -46,6 +46,13 @@ function buildEntryRequirements(course) {
       er.olMandatorySubjects ?? legacyReq.olMandatorySubjects ?? [],
     alStream: er.alStream ?? legacyReq.alStream ?? null,
     alPasses: er.alPasses ?? legacyReq.alPasses ?? null,
+    alMandatorySubjects: er.alMandatorySubjects ?? legacyReq.alMandatorySubjects ?? [],
+    alSubjectCombinations: (() => {
+      const combos = er.alSubjectCombinations ?? legacyReq.alSubjectCombinations ?? [];
+      return Array.isArray(combos)
+        ? combos.map((combo) => (Array.isArray(combo) ? [...combo] : combo))
+        : [];
+    })(),
     gpa: er.gpa ?? legacyReq.gpa ?? null,
     acceptedFields:
       Array.isArray(acceptedFields) && acceptedFields.length > 0
