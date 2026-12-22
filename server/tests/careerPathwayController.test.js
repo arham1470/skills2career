@@ -225,24 +225,30 @@ test("missing currentQualification returns 400", async () => {
   assert.equal(res.body.success, false);
 });
 
-test("suggestions are returned from eligible relevant courses when no direct match exists", async () => {
-  const suggestion = makeCourse({
-    name: "Foundation in IT",
-    awardLevel: "Foundation",
-    entryRequirements: { olPasses: 5 },
+test("suggestions are returned from eligible alternative pathways when no next-step match exists", async () => {
+  const sameLevelDiploma = makeCourse({
+    name: "Diploma in Cloud Computing",
+    awardLevel: "Diploma",
+    entryRequirements: { openEntry: true },
+  });
+  const higherHnd = makeCourse({
+    name: "HND in IT",
+    awardLevel: "HND",
+    entryRequirements: { qualificationTypes: ["A/L"], alPasses: 2 },
   });
 
-  const restore = stubCourseFind([], [suggestion]);
+  const restore = stubCourseFind([sameLevelDiploma, higherHnd]);
   try {
     const res = await callMatch({
-      currentQualification: "O/L",
-      olPasses: 6,
-      olMandatorySubjects: [],
+      currentQualification: "Diploma",
+      gpa: 3.0,
+      fieldOfStudy: "IT / Computing",
     });
     assert.equal(res.statusCode, 200);
-    assert.equal(res.body.count, 0);
+    assert.equal(res.body.nextStep.length, 0);
     assert.equal(res.body.suggestions.length, 1);
-    assert.equal(res.body.suggestions[0].name, "Foundation in IT");
+    assert.equal(res.body.suggestions[0].name, "Diploma in Cloud Computing");
+    assert.equal(res.body.suggestions[0].suggestionType, "eligible_alternative");
   } finally {
     restore();
   }
@@ -526,7 +532,7 @@ test("additional configured requirements are not skipped for O/L applicants", as
 });
 
 test("fallback suggestions respect O/L eligibility", async () => {
-  const suggestionsPool = [
+  const courses = [
     makeCourse({
       name: "Foundation A",
       awardLevel: "Foundation",
@@ -547,19 +553,18 @@ test("fallback suggestions respect O/L eligibility", async () => {
     }),
   ];
 
-  const restore = stubCourseFind([], suggestionsPool);
+  const restore = stubCourseFind(courses);
   try {
+    // 5 passes + Math -> Foundation A is eligible (nextStep), so no fallback needed
     const partial = await callMatch({
       currentQualification: "O/L",
       olPasses: 5,
       olMandatorySubjects: ["Mathematics"],
     });
-    assert.equal(partial.body.count, 0);
-    assert.deepEqual(
-      partial.body.suggestions.map((c) => c.name),
-      ["Foundation A"]
-    );
+    assert.equal(partial.body.count, 1);
+    assert.equal(partial.body.suggestions.length, 0);
 
+    // 4 passes -> none eligible, no NEEDS_INFORMATION -> empty suggestions
     const ineligible = await callMatch({
       currentQualification: "O/L",
       olPasses: 4,
@@ -1156,31 +1161,36 @@ test("O/L and A/L evaluation returns all three outcomes", () => {
   assert.equal(alEligible.outcome, OUTCOMES.ELIGIBLE);
 });
 
-test("fallback suggestions exclude courses that need more information", async () => {
-  const suggestion = makeCourse({
-    name: "Foundation With Field",
-    awardLevel: "Foundation",
-    entryRequirements: { olPasses: 5, requiredField: "Science" },
+test("fallback suggestions include relevant needs-information courses when no next-step matches exist", async () => {
+  const msc = makeCourse({
+    name: "MSc in Information Technology",
+    awardLevel: "Master",
+    entryRequirements: {
+      qualificationTypes: ["Bachelor"],
+      gpa: 3.0,
+      acceptedFields: ["IT / Computing"],
+    },
   });
 
-  const restore = stubCourseFind([], [suggestion]);
+  const restore = stubCourseFind([msc]);
   try {
     const needsInfo = await callMatch({
-      currentQualification: "O/L",
-      olPasses: 6,
-      olMandatorySubjects: [],
+      currentQualification: "Bachelor",
+      fieldOfStudy: "IT / Computing",
     });
     assert.equal(needsInfo.body.count, 0);
-    assert.equal(needsInfo.body.suggestions.length, 0);
+    assert.equal(needsInfo.body.suggestions.length, 1);
+    assert.equal(needsInfo.body.suggestions[0].name, "MSc in Information Technology");
+    assert.equal(needsInfo.body.suggestions[0].suggestionType, "needs_information");
 
+    // Once GPA is provided, MSc is a direct next-step match and suggestions is empty
     const eligible = await callMatch({
-      currentQualification: "O/L",
-      olPasses: 6,
-      olMandatorySubjects: [],
-      fieldOfStudy: "Science",
+      currentQualification: "Bachelor",
+      gpa: 3.2,
+      fieldOfStudy: "IT / Computing",
     });
-    assert.equal(eligible.body.count, 0);
-    assert.equal(eligible.body.suggestions.length, 1);
+    assert.equal(eligible.body.count, 1);
+    assert.equal(eligible.body.suggestions.length, 0);
   } finally {
     restore();
   }
@@ -1542,22 +1552,22 @@ test("fallback suggestions exclude courses with missing requirements", async () 
     awardLevel: "Master",
     entryRequirements: {},
   });
-  const openSuggestion = makeCourse({
-    name: "Open Master's",
-    awardLevel: "Master",
+  const openSameLevel = makeCourse({
+    name: "Open Bachelor's",
+    awardLevel: "Bachelor",
     entryRequirements: { openEntry: true },
   });
 
-  const restore = stubCourseFind([], [missingSuggestion, openSuggestion]);
+  const restore = stubCourseFind([missingSuggestion, openSameLevel]);
   try {
     const res = await callMatch({
       currentQualification: "Bachelor",
       fieldOfStudy: "IT / Computing",
     });
-    assert.equal(res.body.count, 0);
+    assert.equal(res.body.nextStep.length, 0);
     assert.deepEqual(
       res.body.suggestions.map((c) => c.name),
-      ["Open Master's"]
+      ["Open Bachelor's"]
     );
   } finally {
     restore();
@@ -2010,59 +2020,31 @@ test("O/L nextStep includes eligible Foundation, Certificate and Diploma courses
   }
 });
 
-test("Bachelor fallback suggestions exclude unrelated lower-level courses and include relevant postgraduate pathways", async () => {
-  const suggestionsPool = [
+test("Bachelor fallback returns relevant same-level eligible alternatives when no postgraduate matches exist", async () => {
+  const courses = [
     makeCourse({
-      name: "Foundation in IT",
-      awardLevel: "Foundation",
-      entryRequirements: { olPasses: 5 },
-    }),
-    makeCourse({
-      name: "Diploma in IT",
-      awardLevel: "Diploma",
-      entryRequirements: { olPasses: 6 },
-    }),
-    makeCourse({
-      name: "HND in Computing",
-      awardLevel: "HND",
-      entryRequirements: {
-        minimumQualification: "A/L",
-        alStream: "Any",
-        alPasses: 2,
-      },
-    }),
-    makeCourse({
-      name: "Postgraduate Diploma in IT",
-      awardLevel: "Postgraduate Diploma",
-      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+      name: "Bachelor Top-Up",
+      awardLevel: "Bachelor",
+      entryRequirements: { openEntry: true },
     }),
     makeCourse({
       name: "MSc in Information Technology",
       awardLevel: "Master",
-      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
-    }),
-    makeCourse({
-      name: "PhD in Computing",
-      awardLevel: "PhD",
-      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+      entryRequirements: { qualificationTypes: ["Bachelor"], gpa: 3.5, acceptedFields: ["Any"] },
     }),
   ];
 
-  const restore = stubCourseFind([], suggestionsPool);
+  const restore = stubCourseFind(courses);
   try {
     const res = await callMatch({
       currentQualification: "Bachelor",
-      gpa: 3.2,
+      gpa: 2.8,
       fieldOfStudy: "IT / Computing",
     });
-    assert.equal(res.body.count, 0);
+    assert.equal(res.body.nextStep.length, 0);
     assert.deepEqual(
-      res.body.suggestions.map((c) => c.name).sort(),
-      [
-        "MSc in Information Technology",
-        "PhD in Computing",
-        "Postgraduate Diploma in IT",
-      ]
+      res.body.suggestions.map((c) => c.name),
+      ["Bachelor Top-Up"]
     );
   } finally {
     restore();
@@ -2070,7 +2052,7 @@ test("Bachelor fallback suggestions exclude unrelated lower-level courses and in
 });
 
 test("Bachelor fallback returns no suggestions when only unrelated lower-level courses exist", async () => {
-  const suggestionsPool = [
+  const courses = [
     makeCourse({
       name: "Foundation in IT",
       awardLevel: "Foundation",
@@ -2088,14 +2070,14 @@ test("Bachelor fallback returns no suggestions when only unrelated lower-level c
     }),
   ];
 
-  const restore = stubCourseFind([], suggestionsPool);
+  const restore = stubCourseFind(courses);
   try {
     const res = await callMatch({
       currentQualification: "Bachelor",
       gpa: 2.5,
       fieldOfStudy: "Business / Management",
     });
-    assert.equal(res.body.count, 0);
+    assert.equal(res.body.nextStep.length, 0);
     assert.equal(res.body.suggestions.length, 0);
   } finally {
     restore();
@@ -2103,7 +2085,7 @@ test("Bachelor fallback returns no suggestions when only unrelated lower-level c
 });
 
 test("A/L fallback suggestions exclude Foundation and Certificate lower-level courses", async () => {
-  const suggestionsPool = [
+  const courses = [
     makeCourse({
       name: "Foundation in IT",
       awardLevel: "Foundation",
@@ -2117,7 +2099,7 @@ test("A/L fallback suggestions exclude Foundation and Certificate lower-level co
     makeCourse({
       name: "Diploma in IT",
       awardLevel: "Diploma",
-      entryRequirements: { olPasses: 6 },
+      entryRequirements: { qualificationTypes: ["A/L"], alPasses: 2 },
     }),
     makeCourse({
       name: "HND in Computing",
@@ -2125,23 +2107,30 @@ test("A/L fallback suggestions exclude Foundation and Certificate lower-level co
       entryRequirements: {
         minimumQualification: "A/L",
         alStream: "Any",
-        alPasses: 2,
+        alPasses: 3,
       },
     }),
   ];
 
-  const restore = stubCourseFind([], suggestionsPool);
+  const restore = stubCourseFind(courses);
   try {
+    // Only 2 passes: Diploma is nextStep (eligible), HND is NOT_ELIGIBLE;
+    // since nextStep is non-empty, fallback suggestions is empty.
     const res = await callMatch({
       currentQualification: "A/L",
       alStream: "Any",
       alPasses: 2,
     });
-    assert.equal(res.body.count, 0);
-    assert.deepEqual(
-      res.body.suggestions.map((c) => c.name).sort(),
-      ["Diploma in IT", "HND in Computing"]
-    );
+    assert.equal(res.body.nextStep.length, 1);
+    assert.equal(res.body.suggestions.length, 0);
+
+    // 1 pass, no nextStep, only Foundation/Certificate open entry -> excluded for A/L
+    const lowPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Any",
+      alPasses: 1,
+    });
+    assert.equal(lowPasses.body.suggestions.length, 0);
   } finally {
     restore();
   }

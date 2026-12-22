@@ -11,7 +11,6 @@ const {
   getRequirementsStatus,
 } = require("../services/eligibilityEngine");
 const {
-  LEVEL_ORDER,
   recommendPathways,
 } = require("../services/pathwayRecommendationService");
 
@@ -35,8 +34,6 @@ async function loadActivePathwayRelationships() {
  */
 exports.matchCourses = async (req, res) => {
   try {
-    const { currentQualification } = req.body;
-
     const validationError = validateStudentInput(req.body);
     if (validationError) {
       return res.status(400).json({ success: false, message: validationError });
@@ -64,42 +61,13 @@ exports.matchCourses = async (req, res) => {
       allLevelsCourses,
       needsInformationCourses,
       missingRequirementsCourses,
+      suggestions,
     } = recommendPathways({
       courses,
       student,
       pathwayRelationships,
       evaluateCourse: evaluateCourseRequirements,
     });
-
-    const currentRank = QUALIFICATION_RANK[currentQualification] ?? 0;
-    const isRelevantFallbackAward = (awardLevel) =>
-      (LEVEL_ORDER[awardLevel] ?? 0) >= currentRank;
-    const relevantAwardLevels = Object.entries(LEVEL_ORDER)
-      .filter(([, rank]) => rank >= currentRank)
-      .map(([level]) => level);
-
-    // Fallback suggestions when no direct matches
-    let suggestions = [];
-    if (matchedCourses.length === 0) {
-      const candidates = await Course.find({
-        isActive: true,
-        awardLevel: { $in: relevantAwardLevels },
-      })
-        .populate(
-          "institution",
-          "name location image ugcRecognized tvecRegistered recognitionSource"
-        )
-        .sort({ awardLevel: 1 });
-
-      // Suggestions must be at a relevant level and satisfy eligibility rules
-      suggestions = candidates
-        .filter(
-          (course) =>
-            isRelevantFallbackAward(course.awardLevel) &&
-            evaluateCourseRequirements(course, student).outcome === OUTCOMES.ELIGIBLE
-        )
-        .slice(0, 6);
-    }
 
     res.json({
       success: true,

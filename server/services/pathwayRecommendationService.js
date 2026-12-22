@@ -217,6 +217,14 @@ function recommendPathways({
   needsInformationCourses.sort(sortByAwardAndName);
   missingRequirementsCourses.sort(sortByAwardAndName);
 
+  const suggestions = buildFallbackSuggestions({
+    recommendedNextSteps,
+    alternativePathways,
+    needsInformationCourses,
+    currentQualification: student.currentQualification,
+    currentRank,
+  });
+
   return {
     matchedCourses,
     nextStepCourses: recommendedNextSteps,
@@ -226,7 +234,56 @@ function recommendPathways({
     allLevelsCourses,
     needsInformationCourses,
     missingRequirementsCourses,
+    suggestions,
   };
+}
+
+function buildFallbackSuggestions({
+  recommendedNextSteps,
+  alternativePathways,
+  needsInformationCourses,
+  currentQualification,
+  currentRank,
+}) {
+  if (recommendedNextSteps.length > 0) {
+    return [];
+  }
+
+  const isRelevantLevel = (awardLevel) => {
+    const rank = LEVEL_ORDER[awardLevel] ?? 0;
+    if (currentQualification === "O/L") return rank >= 0.5;
+    if (currentQualification === "A/L") return rank >= 2;
+    return rank >= currentRank;
+  };
+
+  const suggestions = [];
+  const seenIds = new Set();
+
+  for (const course of alternativePathways) {
+    if (!isRelevantLevel(course.awardLevel)) continue;
+    const id = course._id != null ? String(course._id) : course.name;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    suggestions.push({
+      ...course,
+      suggestionType: "eligible_alternative",
+    });
+    if (suggestions.length >= 6) return suggestions;
+  }
+
+  for (const course of needsInformationCourses) {
+    if ((LEVEL_ORDER[course.awardLevel] ?? 0) < currentRank) continue;
+    const id = course._id != null ? String(course._id) : course.name;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    suggestions.push({
+      ...course,
+      suggestionType: "needs_information",
+    });
+    if (suggestions.length >= 6) break;
+  }
+
+  return suggestions;
 }
 
 module.exports = {
