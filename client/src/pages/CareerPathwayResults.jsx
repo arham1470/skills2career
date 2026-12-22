@@ -12,23 +12,43 @@ const CareerPathwayResults = () => {
 
   // Determine which levels are "next step" (higher than current qualification)
   const currentLevel = formData.currentQualification || "";
-  const levelRank = { "O/L": 0, "A/L": 1, "Diploma": 2, "HND": 3, "Bachelor": 4 };
+  const levelRank = {
+    "O/L": 0,
+    "A/L": 1,
+    "Foundation": 1,
+    "Certificate": 1,
+    "Diploma": 2,
+    "HND": 3,
+    "Bachelor": 4,
+    "Postgraduate Diploma": 5,
+    "Master": 5,
+    "PhD": 6,
+  };
   const currentRank = levelRank[currentLevel] ?? -1;
 
   // Filter results: by default only show courses at a HIGHER level
   const filteredResults = showAllLevels
     ? results
-    : results.filter((c) => (levelRank[c.educationLevel] ?? -1) > currentRank);
+    : results.filter((c) => (levelRank[c.awardLevel] ?? -1) > currentRank);
 
-  // Group results by education level for cleaner display
+  // Group results by award level for cleaner display
   const groupedResults = filteredResults.reduce((acc, course) => {
-    const level = course.educationLevel || "Other";
+    const level = course.awardLevel || "Other";
     if (!acc[level]) acc[level] = [];
     acc[level].push(course);
     return acc;
   }, {});
 
-  const levelOrder = ["Bachelor", "HND", "Diploma", "A/L", "O/L"];
+  const levelOrder = [
+    "PhD",
+    "Master",
+    "Postgraduate Diploma",
+    "Bachelor",
+    "HND",
+    "Diploma",
+    "Certificate",
+    "Foundation",
+  ];
   const sortedLevels = Object.keys(groupedResults).sort(
     (a, b) => (levelOrder.indexOf(b) - levelOrder.indexOf(a))
   );
@@ -202,8 +222,8 @@ const CareerPathwayResults = () => {
                         {/* Skills */}
                         <p className="text-sm text-gray-600 mb-4 line-clamp-2 leading-relaxed">
                           <span className="font-bold text-gray-900">Skills:</span>{" "}
-                          {course.acceptedFields?.length && course.acceptedFields[0] !== "Any"
-                            ? course.acceptedFields.join(", ")
+                          {course.entryRequirements?.acceptedFields?.length && course.entryRequirements.acceptedFields[0] !== "Any"
+                            ? course.entryRequirements.acceptedFields.join(", ")
                             : course.description || "Relevant industry skills and certification pathways."}
                         </p>
 
@@ -216,7 +236,7 @@ const CareerPathwayResults = () => {
 
                         {/* Bottom meta */}
                         <div className="mt-auto pt-4 border-t border-gray-100/80 flex items-center justify-between text-xs font-semibold text-gray-500">
-                          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{course.educationLevel}</span>
+                          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{course.awardLevel}</span>
                           <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {course.duration || "Varied"}</span>
                         </div>
                       </div>
@@ -319,7 +339,7 @@ const CareerPathwayResults = () => {
                           <span className="font-bold text-gray-900">Skills:</span> {course.description || "Relevant industry skills."}
                         </p>
                         <div className="mt-auto pt-4 border-t border-gray-100/80 flex items-center justify-between text-xs font-semibold text-gray-500">
-                          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{course.educationLevel}</span>
+                          <span className="bg-gray-100 px-3 py-1.5 rounded-lg">{course.awardLevel}</span>
                           <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {course.duration || "Varied"}</span>
                         </div>
                       </div>
@@ -381,7 +401,7 @@ const CareerPathwayResults = () => {
               {/* Badges Row */}
               <div className="flex flex-wrap items-center gap-3">
                 <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary-100 text-primary-800 border border-primary-200">
-                  {selectedCourse.educationLevel}
+                  {selectedCourse.awardLevel}
                 </span>
                 {selectedCourse.entryType && selectedCourse.entryType !== "Normal Entry" && (
                   <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
@@ -417,69 +437,69 @@ const CareerPathwayResults = () => {
                     <ListChecks className="w-5 h-5 text-primary-600" /> Entry Requirements
                   </h3>
                   <div className="bg-slate-50 rounded-2xl border border-gray-100 p-5 space-y-3">
-                    {selectedCourse.requirements?.olPasses != null && (
+                    {selectedCourse.entryRequirements?.olPasses != null && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.requirements.olPasses}+ O/L passes required</span>
+                        <span>{selectedCourse.entryRequirements.olPasses}+ O/L passes required</span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.olMandatorySubjects?.length > 0 && (
+                    {selectedCourse.entryRequirements?.olMandatorySubjects?.length > 0 && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Mandatory subjects: <strong className="text-gray-900">{selectedCourse.requirements.olMandatorySubjects.join(", ")}</strong></span>
+                        <span>Mandatory subjects: <strong className="text-gray-900">{selectedCourse.entryRequirements.olMandatorySubjects.join(", ")}</strong></span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.alStream && (
+                    {selectedCourse.entryRequirements?.alStream && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>A/L Stream: <strong className="text-gray-900">{selectedCourse.requirements.alStream}</strong></span>
+                        <span>A/L Stream: <strong className="text-gray-900">{selectedCourse.entryRequirements.alStream}</strong></span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.alPasses != null && (
+                    {selectedCourse.entryRequirements?.alPasses != null && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.requirements.alPasses}+ A/L passes required</span>
+                        <span>{selectedCourse.entryRequirements.alPasses}+ A/L passes required</span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.gpa != null && (
+                    {selectedCourse.entryRequirements?.gpa != null && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Minimum GPA: <strong className="text-gray-900">{selectedCourse.requirements.gpa}</strong></span>
+                        <span>Minimum GPA: <strong className="text-gray-900">{selectedCourse.entryRequirements.gpa}</strong></span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.requiredField && selectedCourse.requirements.requiredField !== "Any" && (
+                    {selectedCourse.entryRequirements?.requiredField && selectedCourse.entryRequirements.requiredField !== "Any" && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Required field: <strong className="text-gray-900">{selectedCourse.requirements.requiredField}</strong></span>
+                        <span>Required field: <strong className="text-gray-900">{selectedCourse.entryRequirements.requiredField}</strong></span>
                       </div>
                     )}
-                    {selectedCourse.requirements?.otherRequirements && (
+                    {selectedCourse.entryRequirements?.otherRequirements && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.requirements.otherRequirements}</span>
+                        <span>{selectedCourse.entryRequirements.otherRequirements}</span>
                       </div>
                     )}
-                    {selectedCourse.acceptedQualificationTypes?.length > 0 && (
+                    {selectedCourse.entryRequirements.qualificationTypes?.length > 0 && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Accepted types: <strong className="text-gray-900">{selectedCourse.acceptedQualificationTypes.join(", ")}</strong></span>
+                        <span>Accepted types: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationTypes.join(", ")}</strong></span>
                       </div>
                     )}
-                    {selectedCourse.acceptedQualificationNames?.length > 0 && (
+                    {selectedCourse.entryRequirements.qualificationNames?.length > 0 && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Recognizes: <strong className="text-gray-900">{selectedCourse.acceptedQualificationNames.join(", ")}</strong></span>
+                        <span>Recognizes: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationNames.join(", ")}</strong></span>
                       </div>
                     )}
-                    {!selectedCourse.requirements?.olPasses &&
-                     !selectedCourse.requirements?.olMandatorySubjects?.length &&
-                     !selectedCourse.requirements?.alStream &&
-                     !selectedCourse.requirements?.alPasses &&
-                     !selectedCourse.requirements?.gpa &&
-                     !selectedCourse.requirements?.requiredField &&
-                     !selectedCourse.requirements?.otherRequirements &&
-                     !selectedCourse.acceptedQualificationTypes?.length &&
-                     !selectedCourse.acceptedQualificationNames?.length && (
+                    {!selectedCourse.entryRequirements?.olPasses &&
+                     !selectedCourse.entryRequirements?.olMandatorySubjects?.length &&
+                     !selectedCourse.entryRequirements?.alStream &&
+                     !selectedCourse.entryRequirements?.alPasses &&
+                     !selectedCourse.entryRequirements?.gpa &&
+                     !selectedCourse.entryRequirements?.requiredField &&
+                     !selectedCourse.entryRequirements?.otherRequirements &&
+                     !selectedCourse.entryRequirements.qualificationTypes?.length &&
+                     !selectedCourse.entryRequirements.qualificationNames?.length && (
                       <p className="text-sm text-gray-500 font-medium">No strict specific requirements listed.</p>
                     )}
                   </div>
@@ -492,8 +512,8 @@ const CareerPathwayResults = () => {
                       <Award className="w-5 h-5 text-primary-600" /> Accepted Fields / Skills
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {selectedCourse.acceptedFields?.length && selectedCourse.acceptedFields[0] !== "Any"
-                        ? selectedCourse.acceptedFields.map((f) => (
+                      {selectedCourse.entryRequirements?.acceptedFields?.length && selectedCourse.entryRequirements.acceptedFields[0] !== "Any"
+                        ? selectedCourse.entryRequirements.acceptedFields.map((f) => (
                             <span key={f} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border-2 border-gray-100 text-gray-700 shadow-sm">
                               {f}
                             </span>

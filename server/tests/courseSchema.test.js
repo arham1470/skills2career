@@ -1,0 +1,327 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+
+const Course = require("../models/Course");
+const {
+  inferAwardLevelFromName,
+  normalizeLegacyCourse,
+} = require("../utils/courseSchemaMigration");
+const { buildCareerPathwayCourses: buildSeedCourses } = require("../scripts/seed");
+const { buildCareerPathwayCourses: buildSeedNewCourses } = require("../scripts/seednew");
+
+const makeInstitutions = (count) =>
+  Array.from({ length: count }, () => ({ _id: new mongoose.Types.ObjectId() }));
+
+test("Course schema separates awardLevel from entryRequirements", () => {
+  assert.ok(Course.schema.path("awardLevel"), "awardLevel path exists");
+  assert.equal(Course.schema.path("awardLevel").isRequired, true);
+  assert.deepEqual(Course.schema.path("awardLevel").enumValues, Course.AWARD_LEVELS);
+
+  assert.equal(Course.schema.path("educationLevel"), undefined);
+  assert.equal(Course.schema.path("requirements"), undefined);
+  assert.equal(Course.schema.path("acceptedFields"), undefined);
+  assert.equal(Course.schema.path("acceptedQualificationTypes"), undefined);
+  assert.equal(Course.schema.path("acceptedQualificationNames"), undefined);
+
+  assert.ok(Course.schema.path("entryRequirements"));
+  assert.ok(Course.schema.path("entryRequirements.qualificationTypes"));
+  assert.ok(Course.schema.path("entryRequirements.qualificationNames"));
+  assert.ok(Course.schema.path("entryRequirements.olPasses"));
+  assert.ok(Course.schema.path("entryRequirements.olMandatorySubjects"));
+  assert.ok(Course.schema.path("entryRequirements.alStream"));
+  assert.ok(Course.schema.path("entryRequirements.alPasses"));
+  assert.ok(Course.schema.path("entryRequirements.gpa"));
+  assert.ok(Course.schema.path("entryRequirements.acceptedFields"));
+  assert.ok(Course.schema.path("entryRequirements.requiredField"));
+  assert.ok(Course.schema.path("entryRequirements.otherRequirements"));
+});
+
+test("Course validation accepts a valid separated course", () => {
+  const course = new Course({
+    name: "HND in Computing",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "HND",
+    entryRequirements: {
+      qualificationTypes: ["A/L"],
+      alStream: "Any",
+      alPasses: 2,
+      otherRequirements: "Pass in Mathematics at O/L",
+    },
+  });
+
+  assert.equal(course.validateSync(), undefined);
+  assert.equal(course.awardLevel, "HND");
+  assert.deepEqual(course.entryRequirements.qualificationTypes, ["A/L"]);
+});
+
+test("Course validation rejects missing or invalid awardLevel", () => {
+  const missing = new Course({
+    name: "Course without award",
+    institution: new mongoose.Types.ObjectId(),
+  });
+  const missingError = missing.validateSync();
+  assert.ok(missingError.errors.awardLevel);
+
+  // Entry-level values are no longer valid awards
+  for (const badAward of ["O/L", "A/L", "Degree"]) {
+    const invalid = new Course({
+      name: "Invalid award course",
+      institution: new mongoose.Types.ObjectId(),
+      awardLevel: badAward,
+    });
+    const error = invalid.validateSync();
+    assert.ok(error.errors.awardLevel, `${badAward} should be rejected as awardLevel`);
+  }
+});
+
+test("Course validation rejects invalid entry requirement values", () => {
+  const base = {
+    name: "Invalid requirements",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+  };
+
+  const badOl = new Course({
+    ...base,
+    entryRequirements: { olPasses: 10 },
+  });
+  assert.ok(badOl.validateSync().errors["entryRequirements.olPasses"]);
+
+  const badGpa = new Course({
+    ...base,
+    entryRequirements: { gpa: 5 },
+  });
+  assert.ok(badGpa.validateSync().errors["entryRequirements.gpa"]);
+
+  const badStream = new Course({
+    ...base,
+    entryRequirements: { alStream: "Mathematics" },
+  });
+  assert.ok(badStream.validateSync().errors["entryRequirements.alStream"]);
+
+  const badType = new Course({
+    ...base,
+    entryRequirements: { qualificationTypes: ["PhD"] },
+  });
+  const badTypeError = badType.validateSync();
+  assert.ok(
+    Object.keys(badTypeError.errors).some((key) =>
+      key.startsWith("entryRequirements.qualificationTypes")
+    )
+  );
+});
+
+test("normalizeLegacyCourse maps a legacy HND course to awardLevel HND and A/L entry", () => {
+  const result = normalizeLegacyCourse({
+    name: "HND in Computing",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "A/L",
+    requirements: {
+      alStream: "Any",
+      alPasses: 2,
+      otherRequirements: "Pass in Mathematics at O/L",
+    },
+  });
+
+  assert.equal(result.awardLevel, "HND");
+  assert.deepEqual(result.entryRequirements.qualificationTypes, []);
+  assert.equal(result.entryRequirements.alStream, "Any");
+  assert.equal(result.entryRequirements.alPasses, 2);
+  assert.equal(result.entryRequirements.otherRequirements, "Pass in Mathematics at O/L");
+});
+
+test("normalizeLegacyCourse maps an O/L-entry diploma without inventing data", () => {
+  const result = normalizeLegacyCourse({
+    name: "Diploma in Business Management",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "O/L",
+    requirements: {
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics", "English"],
+    },
+  });
+
+  assert.equal(result.awardLevel, "Diploma");
+  assert.deepEqual(result.entryRequirements.qualificationTypes, []);
+  assert.equal(result.entryRequirements.olPasses, 6);
+  assert.deepEqual(result.entryRequirements.olMandatorySubjects, [
+    "Mathematics",
+    "English",
+  ]);
+  assert.equal(result.entryRequirements.alStream, null);
+  assert.equal(result.entryRequirements.alPasses, null);
+  assert.equal(result.entryRequirements.gpa, null);
+});
+
+test("normalizeLegacyCourse maps a legacy MSc to awardLevel Master", () => {
+  const result = normalizeLegacyCourse({
+    name: "MSc in Information Technology",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "Bachelor",
+    acceptedFields: ["IT / Computing", "Software Engineering", "Any"],
+    acceptedQualificationTypes: ["Bachelor"],
+    acceptedQualificationNames: [],
+    requirements: {
+      gpa: 3.0,
+      requiredField: "IT / Computing",
+      otherRequirements: "Bachelor's degree in IT/Computing related field",
+    },
+  });
+
+  assert.equal(result.awardLevel, "Master");
+  assert.deepEqual(result.entryRequirements.qualificationTypes, ["Bachelor"]);
+  assert.equal(result.entryRequirements.gpa, 3);
+  assert.equal(result.entryRequirements.requiredField, "IT / Computing");
+  assert.deepEqual(result.entryRequirements.acceptedFields, [
+    "IT / Computing",
+    "Software Engineering",
+    "Any",
+  ]);
+});
+
+test("normalizeLegacyCourse preserves top-up acceptance rules and does not invent missing qualification types", () => {
+  const topUp = normalizeLegacyCourse({
+    name: "BSc (Hons) Business Management",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "Bachelor",
+    acceptedFields: ["Business / Management", "Any"],
+    acceptedQualificationTypes: ["HND", "Diploma"],
+    acceptedQualificationNames: ["Pearson HND", "SLIATE HND"],
+    requirements: {
+      gpa: 2.5,
+      requiredField: "Business / Management",
+      otherRequirements: "Completion of HND or equivalent",
+    },
+  });
+
+  assert.equal(topUp.awardLevel, "Bachelor");
+  assert.deepEqual(topUp.entryRequirements.qualificationTypes, ["HND", "Diploma"]);
+  assert.deepEqual(topUp.entryRequirements.qualificationNames, [
+    "Pearson HND",
+    "SLIATE HND",
+  ]);
+  assert.equal(topUp.entryRequirements.gpa, 2.5);
+
+  const normalEntry = normalizeLegacyCourse({
+    name: "BSc (Hons) Computer Science",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "Bachelor",
+    acceptedFields: ["IT / Computing", "Engineering", "Any"],
+    acceptedQualificationTypes: [],
+    acceptedQualificationNames: [],
+    requirements: {
+      gpa: 3.0,
+      requiredField: "IT / Computing",
+      otherRequirements: "A/L with 3 passes or foundation completion",
+    },
+  });
+
+  assert.equal(normalEntry.awardLevel, "Bachelor");
+  assert.deepEqual(normalEntry.entryRequirements.qualificationTypes, []);
+  assert.equal(normalEntry.entryRequirements.alPasses, null);
+  assert.equal(normalEntry.entryRequirements.olPasses, null);
+  assert.equal(
+    normalEntry.entryRequirements.otherRequirements,
+    "A/L with 3 passes or foundation completion"
+  );
+});
+
+test("normalizeLegacyCourse refuses to invent an award level for an unrecognised course", () => {
+  assert.equal(inferAwardLevelFromName("Advanced Certificate in Design"), null);
+  assert.throws(
+    () =>
+      normalizeLegacyCourse({
+        name: "Advanced Certificate in Design",
+        institution: new mongoose.Types.ObjectId(),
+        educationLevel: "A/L",
+      }),
+    /Unable to determine award level/
+  );
+});
+
+for (const [label, builder, institutionCount, expectedCount] of [
+  ["seed.js", buildSeedCourses, 10, 40],
+  ["seednew.js", buildSeedNewCourses, 12, 48],
+]) {
+  test(`${label} course data uses separated awardLevel and entryRequirements`, () => {
+    const courses = builder(makeInstitutions(institutionCount));
+    assert.equal(courses.length, expectedCount);
+
+    for (const course of courses) {
+      assert.equal("educationLevel" in course, false, `${course.name} still has educationLevel`);
+      assert.equal("requirements" in course, false, `${course.name} still has requirements`);
+      assert.equal("acceptedFields" in course, false, `${course.name} still has acceptedFields`);
+      assert.equal(
+        "acceptedQualificationTypes" in course,
+        false,
+        `${course.name} still has acceptedQualificationTypes`
+      );
+      assert.equal(
+        "acceptedQualificationNames" in course,
+        false,
+        `${course.name} still has acceptedQualificationNames`
+      );
+      assert.ok(Course.AWARD_LEVELS.includes(course.awardLevel), `${course.name} awardLevel`);
+      assert.ok(course.entryRequirements, `${course.name} entryRequirements`);
+
+      const error = new Course(course).validateSync();
+      assert.equal(error, undefined, `${course.name}: ${error?.message}`);
+    }
+  });
+}
+
+test("seed.js representative courses map to the correct award and entry requirement", () => {
+  const courses = buildSeedCourses(makeInstitutions(10));
+  const byName = (name) => courses.find((c) => c.name === name);
+
+  const hnd = byName("HND in Computing");
+  assert.equal(hnd.awardLevel, "HND");
+  assert.deepEqual(hnd.entryRequirements.qualificationTypes, []);
+  assert.equal(hnd.entryRequirements.alStream, "Any");
+  assert.equal(hnd.entryRequirements.alPasses, 2);
+
+  const diploma = byName("Diploma in Business Management");
+  assert.equal(diploma.awardLevel, "Diploma");
+  assert.deepEqual(diploma.entryRequirements.qualificationTypes, []);
+  assert.equal(diploma.entryRequirements.olPasses, 6);
+
+  const msc = byName("MSc in Information Technology");
+  assert.equal(msc.awardLevel, "Master");
+  assert.deepEqual(msc.entryRequirements.qualificationTypes, ["Bachelor"]);
+  assert.equal(msc.entryRequirements.gpa, 3);
+
+  const foundation = byName("Foundation in IT");
+  assert.equal(foundation.awardLevel, "Foundation");
+
+  const foundationCert = byName("Foundation Certificate");
+  assert.equal(foundationCert.awardLevel, "Certificate");
+
+  const normalEntryBsc = byName("BSc (Hons) Computer Science");
+  assert.equal(normalEntryBsc.awardLevel, "Bachelor");
+  assert.deepEqual(normalEntryBsc.entryRequirements.qualificationTypes, []);
+  assert.equal(
+    normalEntryBsc.entryRequirements.otherRequirements,
+    "A/L with 3 passes or foundation completion"
+  );
+});
+
+test("seednew.js representative courses map to the correct award and entry requirement", () => {
+  const courses = buildSeedNewCourses(makeInstitutions(12));
+  const byName = (name) => courses.find((c) => c.name === name);
+
+  const hnd = byName("HND in Computing");
+  assert.equal(hnd.awardLevel, "HND");
+  assert.deepEqual(hnd.entryRequirements.qualificationTypes, []);
+  assert.equal(hnd.entryRequirements.alStream, "Any");
+  assert.equal(hnd.entryRequirements.alPasses, 2);
+
+  const topUp = byName("BSc (Hons) Business Management");
+  assert.equal(topUp.awardLevel, "Bachelor");
+  assert.deepEqual(topUp.entryRequirements.qualificationTypes, ["HND", "Diploma"]);
+  assert.equal(topUp.entryRequirements.gpa, 2.5);
+
+  const msc = byName("MSc in Information Technology");
+  assert.equal(msc.awardLevel, "Master");
+  assert.deepEqual(msc.entryRequirements.qualificationTypes, ["Bachelor"]);
+});

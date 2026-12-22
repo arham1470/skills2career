@@ -27,31 +27,41 @@ exports.matchCourses = async (req, res) => {
     const courses = await Course.find({ isActive: true }).populate("institution", "name location image");
 
     const matchedCourses = [];
-    const levelOrder = { "Bachelor": 4, "HND": 3, "Diploma": 2, "A/L": 1, "O/L": 0 };
-    const userLevel = levelOrder[currentQualification] ?? 0;
+    const levelOrder = {
+      "Foundation": 1,
+      "Certificate": 1,
+      "Diploma": 2,
+      "HND": 3,
+      "Bachelor": 4,
+      "Postgraduate Diploma": 5,
+      "Master": 5,
+      "PhD": 6,
+    };
+    const userLevelOrder = { "Bachelor": 4, "HND": 3, "Diploma": 2, "A/L": 1, "O/L": 0 };
+    const userLevel = userLevelOrder[currentQualification] ?? 0;
 
     for (const course of courses) {
-      const courseLevel = levelOrder[course.educationLevel] ?? 0;
-      
+      const courseLevel = levelOrder[course.awardLevel] ?? 0;
+
       // Strict Progression Rule: Only show courses that are a higher level than the user's current qualification
       if (courseLevel <= userLevel) {
         continue;
       }
 
-      const req = course.requirements || {};
+      const req = course.entryRequirements || {};
       const reasons = [];
       let isMatch = true;
 
-      // Does this course have explicit qualification acceptance rules? (new schema)
+      // Does this course have explicit qualification acceptance rules?
       const hasExplicitRules =
-        (course.acceptedQualificationTypes && course.acceptedQualificationTypes.length > 0) ||
-        (course.acceptedQualificationNames && course.acceptedQualificationNames.length > 0);
+        (req.qualificationTypes && req.qualificationTypes.length > 0) ||
+        (req.qualificationNames && req.qualificationNames.length > 0);
 
       if (hasExplicitRules) {
         // ----- COURSE WITH EXPLICIT ACCEPTANCE RULES -----
 
         // 1. Check accepted qualification types
-        const acceptedTypes = course.acceptedQualificationTypes || [];
+        const acceptedTypes = req.qualificationTypes || [];
         if (acceptedTypes.length > 0) {
           if (!acceptedTypes.includes(currentQualification) && !acceptedTypes.includes("Any")) {
             isMatch = false;
@@ -61,7 +71,7 @@ exports.matchCourses = async (req, res) => {
         }
 
         // 2. Check accepted qualification names
-        const acceptedNames = course.acceptedQualificationNames || [];
+        const acceptedNames = req.qualificationNames || [];
         if (acceptedNames.length > 0 && qualificationName) {
           if (!acceptedNames.includes(qualificationName)) {
             isMatch = false;
@@ -78,8 +88,8 @@ exports.matchCourses = async (req, res) => {
         }
 
         // 4. Check field acceptance
-        const fields = course.acceptedFields && course.acceptedFields.length > 0
-          ? course.acceptedFields
+        const fields = req.acceptedFields && req.acceptedFields.length > 0
+          ? req.acceptedFields
           : [req.requiredField || "Any"];
 
         if (fieldOfStudy) {
@@ -174,17 +184,22 @@ exports.matchCourses = async (req, res) => {
 
     // Sort results: higher-level courses first, then by name
     matchedCourses.sort((a, b) => {
-      const levelOrder = { "Bachelor": 4, "HND": 3, "Diploma": 2, "A/L": 1, "O/L": 0 };
-      const diff = (levelOrder[b.educationLevel] || 0) - (levelOrder[a.educationLevel] || 0);
+      const diff = (levelOrder[b.awardLevel] || 0) - (levelOrder[a.awardLevel] || 0);
       return diff !== 0 ? diff : a.name.localeCompare(b.name);
     });
 
     // Fallback suggestions when no direct matches
     let suggestions = [];
     if (matchedCourses.length === 0) {
-      suggestions = await Course.find({ isActive: true, educationLevel: "O/L" })
+      suggestions = await Course.find({
+        isActive: true,
+        $or: [
+          { "entryRequirements.olPasses": { $ne: null } },
+          { "entryRequirements.olMandatorySubjects.0": { $exists: true } },
+        ],
+      })
         .populate("institution", "name location image")
-        .sort({ educationLevel: 1 })
+        .sort({ awardLevel: 1 })
         .limit(6);
     }
 

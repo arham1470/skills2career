@@ -497,6 +497,70 @@ const careerPathwayInstitutions = [
   { name: "Royal Institute Colombo", location: "Colombo, Sri Lanka", type: "institute", website: "https://royalinstitute.org" },
 ];
 
+function buildCareerPathwayCourses(institutions) {
+  return [
+    // BCAS Campus (0)
+    { institution: institutions[0]._id, name: "HND in Computing", awardLevel: "HND", description: "Higher National Diploma in Computing with software development focus.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2, otherRequirements: "Pass in Mathematics at O/L" } },
+    { institution: institutions[0]._id, name: "Diploma in Business Management", awardLevel: "Diploma", description: "Foundation diploma in business and management principles.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+    { institution: institutions[0]._id, name: "BSc (Hons) Business Management", awardLevel: "Bachelor", description: "UK degree in business management with 1 year top-up after HND.", duration: "1 year (top-up)", entryType: "Top-Up", entryRequirements: { qualificationTypes: ["HND", "Diploma"], qualificationNames: ["Pearson HND", "SLIATE HND", "NIBM Diploma", "BCAS Diploma"], gpa: 2.5, acceptedFields: ["Business / Management", "Any"], requiredField: "Business / Management", otherRequirements: "Completion of HND or equivalent" } },
+    { institution: institutions[0]._id, name: "Foundation in IT", awardLevel: "Foundation", description: "Pre-HND foundation course for O/L qualified students.", duration: "6 months", entryRequirements: { qualificationTypes: [], olPasses: 5, olMandatorySubjects: ["Mathematics"] } },
+
+    // ESOFT Metro Campus (1)
+    { institution: institutions[1]._id, name: "Level 3 Diploma in Information Technology", awardLevel: "Diploma", description: "Entry-level IT diploma for O/L students. Leads to HND.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+    { institution: institutions[1]._id, name: "HND in Software Engineering", awardLevel: "HND", description: "Software engineering diploma with practical project work.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2, otherRequirements: "O/L Math pass required" } },
+    { institution: institutions[1]._id, name: "Diploma in English", awardLevel: "Diploma", description: "Professional English diploma for career advancement.", duration: "6 months", entryRequirements: { qualificationTypes: [], olPasses: 6 } },
+    { institution: institutions[1]._id, name: "BSc (Hons) Computer Science", awardLevel: "Bachelor", description: "UK honours degree in computer science.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 3, acceptedFields: ["IT / Computing", "Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "A/L with 3 passes or foundation completion" } },
+
+    // ICBT Campus (2)
+    { institution: institutions[2]._id, name: "HND in Business Management", awardLevel: "HND", description: "Pearson HND in business with marketing and HR modules.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2 } },
+    { institution: institutions[2]._id, name: "Diploma in Network Engineering", awardLevel: "Diploma", description: "Cisco and CompTIA aligned networking diploma.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "Science"] } },
+    { institution: institutions[2]._id, name: "BSc (Hons) Information Technology", awardLevel: "Bachelor", description: "UK degree top-up programme after HND completion.", duration: "1 year", entryType: "Top-Up", entryRequirements: { qualificationTypes: ["HND", "Diploma"], qualificationNames: ["Pearson HND", "SLIATE HND", "NIBM Diploma", "ESOFT Diploma"], gpa: 2.5, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "HND in IT or Computing" } },
+    { institution: institutions[2]._id, name: "Foundation Certificate", awardLevel: "Certificate", description: "Pre-university foundation for O/L qualified students.", duration: "8 months", entryRequirements: { qualificationTypes: [], olPasses: 5 } },
+
+    // SLIIT (3)
+    { institution: institutions[3]._id, name: "BSc (Hons) in Information Technology", awardLevel: "Bachelor", description: "UGC-approved degree in IT with software engineering specialization.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or foundation" } },
+    { institution: institutions[3]._id, name: "BSc (Hons) in Computer Systems & Network Engineering", awardLevel: "Bachelor", description: "Networking and systems engineering degree programme.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["Engineering", "IT / Computing", "Any"], requiredField: "Engineering", otherRequirements: "3 passes in A/L (any stream) or foundation" } },
+    { institution: institutions[3]._id, name: "Foundation in Information Technology", awardLevel: "Foundation", description: "SLIIT foundation for O/L qualified students to enter degree.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English", "Science"] } },
+    { institution: institutions[3]._id, name: "MSc in Information Technology", awardLevel: "Master", description: "Postgraduate degree for IT professionals.", duration: "2 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: ["Bachelor"], gpa: 3, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "Bachelor's degree in IT/Computing related field" } },
+
+    // NSBM Green University (4)
+    { institution: institutions[4]._id, name: "BSc (Hons) Computer Science", awardLevel: "Bachelor", description: "Computer science degree with AI and data science electives.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
+    { institution: institutions[4]._id, name: "BSc (Hons) Software Engineering", awardLevel: "Bachelor", description: "Software engineering degree with industry placement.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
+    { institution: institutions[4]._id, name: "Diploma in Management and IT", awardLevel: "Diploma", description: "Dual-focus diploma for O/L qualified students.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+    { institution: institutions[4]._id, name: "Foundation in Science and Technology", awardLevel: "Foundation", description: "Foundation programme for technology degree pathways.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 5, olMandatorySubjects: ["Mathematics", "Science"] } },
+
+    // University of Colombo (5)
+    { institution: institutions[5]._id, name: "BSc in Information Systems", awardLevel: "Bachelor", description: "Public university degree in information systems.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["IT / Computing", "Science", "Any"], requiredField: "IT / Computing", otherRequirements: "Good A/L results + UGC selection" } },
+    { institution: institutions[5]._id, name: "BSc in Physical Science", awardLevel: "Bachelor", description: "Physical science degree with IT specialization.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["Science", "Any"], requiredField: "Science", otherRequirements: "A/L Science stream with good results" } },
+    { institution: institutions[5]._id, name: "Diploma in Library and Information Science", awardLevel: "Diploma", description: "Diploma for A/L qualified students in library science.", duration: "1 year", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 3 } },
+    { institution: institutions[5]._id, name: "Certificate in Computer Science", awardLevel: "Certificate", description: "Certificate programme for O/L qualified students.", duration: "6 months", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics"] } },
+
+    // IIT (6)
+    { institution: institutions[6]._id, name: "BEng (Hons) Software Engineering", awardLevel: "Bachelor", description: "British Computer Society accredited software engineering degree.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["Engineering", "IT / Computing", "Any"], requiredField: "Engineering", otherRequirements: "3 passes in A/L (any stream) + IIT aptitude test" } },
+    { institution: institutions[6]._id, name: "BSc (Hons) Computer Science", awardLevel: "Bachelor", description: "Computer science degree with cybersecurity specialization.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
+    { institution: institutions[6]._id, name: "Foundation Certificate in Higher Education", awardLevel: "Certificate", description: "Foundation for O/L students to enter IIT degree programmes.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+    { institution: institutions[6]._id, name: "HND in Computing", awardLevel: "HND", description: "Pearson HND in computing programme.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2 } },
+
+    // APIIT Sri Lanka (7)
+    { institution: institutions[7]._id, name: "BSc (Hons) Computer Science", awardLevel: "Bachelor", description: "Staffordshire University UK degree in computer science.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or APIIT foundation" } },
+    { institution: institutions[7]._id, name: "BSc (Hons) Software Engineering", awardLevel: "Bachelor", description: "Software engineering degree with mobile app development focus.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2.5, acceptedFields: ["IT / Computing", "Software Engineering", "Any"], requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or APIIT foundation" } },
+    { institution: institutions[7]._id, name: "Foundation in IT", awardLevel: "Foundation", description: "Foundation programme for O/L students.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+    { institution: institutions[7]._id, name: "Diploma in Business Administration", awardLevel: "Diploma", description: "Business diploma for O/L qualified students.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+
+    // KDU (8)
+    { institution: institutions[8]._id, name: "BSc in Defence and Strategic Studies", awardLevel: "Bachelor", description: "Defence university degree with IT components.", duration: "3 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["Any"], otherRequirements: "3 passes in A/L + defence clearance" } },
+    { institution: institutions[8]._id, name: "BSc in Management and Information Technology", awardLevel: "Bachelor", description: "Management and IT combined degree programme.", duration: "4 years", entryType: "Normal Entry", entryRequirements: { qualificationTypes: [], gpa: 2, acceptedFields: ["Business / Management", "IT / Computing", "Any"], otherRequirements: "3 passes in A/L (any stream)" } },
+    { institution: institutions[8]._id, name: "Diploma in Logistics Management", awardLevel: "Diploma", description: "Logistics diploma for A/L qualified students.", duration: "1 year", entryRequirements: { qualificationTypes: [], alStream: "Any", alPasses: 2 } },
+    { institution: institutions[8]._id, name: "Certificate in IT Fundamentals", awardLevel: "Certificate", description: "IT certificate for O/L qualified students.", duration: "6 months", entryRequirements: { qualificationTypes: [], olPasses: 5 } },
+
+    // Royal Institute Colombo (9)
+    { institution: institutions[9]._id, name: "Diploma in Accounting and Finance", awardLevel: "Diploma", description: "Accounting diploma for O/L qualified students.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "Commerce"] } },
+    { institution: institutions[9]._id, name: "HND in Business", awardLevel: "HND", description: "Business HND for A/L qualified students.", duration: "2 years", entryRequirements: { qualificationTypes: [], alStream: "Commerce", alPasses: 2 } },
+    { institution: institutions[9]._id, name: "BSc in Business Management", awardLevel: "Bachelor", description: "Business management degree programme.", duration: "3 years", entryType: "Direct Entry", entryRequirements: { qualificationTypes: ["HND", "Diploma", "A/L"], qualificationNames: ["Pearson HND", "SLIATE HND"], gpa: 2, acceptedFields: ["Business / Management", "Any"], requiredField: "Business / Management", otherRequirements: "A/L 3 passes or HND completion" } },
+    { institution: institutions[9]._id, name: "Foundation in Business", awardLevel: "Foundation", description: "Foundation programme for business degree entry.", duration: "1 year", entryRequirements: { qualificationTypes: [], olPasses: 6, olMandatorySubjects: ["Mathematics", "English"] } },
+  ];
+}
+
 async function seedCareerPathway() {
   console.log("--- Seeding Career Pathway Data ---\n");
 
@@ -507,67 +571,7 @@ async function seedCareerPathway() {
   const institutions = await Institution.insertMany(careerPathwayInstitutions);
   console.log(`Inserted ${institutions.length} institutions.`);
 
-  const courses = [
-    // BCAS Campus (0)
-    { institution: institutions[0]._id, name: "HND in Computing", educationLevel: "A/L", description: "Higher National Diploma in Computing with software development focus.", duration: "2 years", requirements: { alStream: "Any", alPasses: 2, otherRequirements: "Pass in Mathematics at O/L" } },
-    { institution: institutions[0]._id, name: "Diploma in Business Management", educationLevel: "O/L", description: "Foundation diploma in business and management principles.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-    { institution: institutions[0]._id, name: "BSc (Hons) Business Management", educationLevel: "Bachelor", entryType: "Top-Up", acceptedFields: ["Business / Management", "Any"], acceptedQualificationTypes: ["HND", "Diploma"], acceptedQualificationNames: ["Pearson HND", "SLIATE HND", "NIBM Diploma", "BCAS Diploma"], description: "UK degree in business management with 1 year top-up after HND.", duration: "1 year (top-up)", requirements: { gpa: 2.5, requiredField: "Business / Management", otherRequirements: "Completion of HND or equivalent" } },
-    { institution: institutions[0]._id, name: "Foundation in IT", educationLevel: "O/L", description: "Pre-HND foundation course for O/L qualified students.", duration: "6 months", requirements: { olPasses: 5, olMandatorySubjects: ["Mathematics"], otherRequirements: "" } },
-
-    // ESOFT Metro Campus (1)
-    { institution: institutions[1]._id, name: "Level 3 Diploma in Information Technology", educationLevel: "O/L", description: "Entry-level IT diploma for O/L students. Leads to HND.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-    { institution: institutions[1]._id, name: "HND in Software Engineering", educationLevel: "A/L", description: "Software engineering diploma with practical project work.", duration: "2 years", requirements: { alStream: "Any", alPasses: 2, otherRequirements: "O/L Math pass required" } },
-    { institution: institutions[1]._id, name: "Diploma in English", educationLevel: "O/L", description: "Professional English diploma for career advancement.", duration: "6 months", requirements: { olPasses: 6, otherRequirements: "" } },
-    { institution: institutions[1]._id, name: "BSc (Hons) Computer Science", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "UK honours degree in computer science.", duration: "3 years", requirements: { gpa: 3.0, requiredField: "IT / Computing", otherRequirements: "A/L with 3 passes or foundation completion" } },
-
-    // ICBT Campus (2)
-    { institution: institutions[2]._id, name: "HND in Business Management", educationLevel: "A/L", description: "Pearson HND in business with marketing and HR modules.", duration: "2 years", requirements: { alStream: "Any", alPasses: 2, otherRequirements: "" } },
-    { institution: institutions[2]._id, name: "Diploma in Network Engineering", educationLevel: "O/L", description: "Cisco and CompTIA aligned networking diploma.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "Science"], otherRequirements: "" } },
-    { institution: institutions[2]._id, name: "BSc (Hons) Information Technology", educationLevel: "Bachelor", entryType: "Top-Up", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: ["HND", "Diploma"], acceptedQualificationNames: ["Pearson HND", "SLIATE HND", "NIBM Diploma", "ESOFT Diploma"], description: "UK degree top-up programme after HND completion.", duration: "1 year", requirements: { gpa: 2.5, requiredField: "IT / Computing", otherRequirements: "HND in IT or Computing" } },
-    { institution: institutions[2]._id, name: "Foundation Certificate", educationLevel: "O/L", description: "Pre-university foundation for O/L qualified students.", duration: "8 months", requirements: { olPasses: 5, otherRequirements: "" } },
-
-    // SLIIT (3)
-    { institution: institutions[3]._id, name: "BSc (Hons) in Information Technology", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "UGC-approved degree in IT with software engineering specialization.", duration: "4 years", requirements: { gpa: 2.0, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or foundation" } },
-    { institution: institutions[3]._id, name: "BSc (Hons) in Computer Systems & Network Engineering", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["Engineering", "IT / Computing", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Networking and systems engineering degree programme.", duration: "4 years", requirements: { gpa: 2.0, requiredField: "Engineering", otherRequirements: "3 passes in A/L (any stream) or foundation" } },
-    { institution: institutions[3]._id, name: "Foundation in Information Technology", educationLevel: "O/L", description: "SLIIT foundation for O/L qualified students to enter degree.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English", "Science"], otherRequirements: "" } },
-    { institution: institutions[3]._id, name: "MSc in Information Technology", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: ["Bachelor"], acceptedQualificationNames: [], description: "Postgraduate degree for IT professionals.", duration: "2 years", requirements: { gpa: 3.0, requiredField: "IT / Computing", otherRequirements: "Bachelor's degree in IT/Computing related field" } },
-
-    // NSBM Green University (4)
-    { institution: institutions[4]._id, name: "BSc (Hons) Computer Science", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Computer science degree with AI and data science electives.", duration: "4 years", requirements: { gpa: 2.0, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
-    { institution: institutions[4]._id, name: "BSc (Hons) Software Engineering", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Software engineering degree with industry placement.", duration: "4 years", requirements: { gpa: 2.0, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
-    { institution: institutions[4]._id, name: "Diploma in Management and IT", educationLevel: "O/L", description: "Dual-focus diploma for O/L qualified students.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-    { institution: institutions[4]._id, name: "Foundation in Science and Technology", educationLevel: "O/L", description: "Foundation programme for technology degree pathways.", duration: "1 year", requirements: { olPasses: 5, olMandatorySubjects: ["Mathematics", "Science"], otherRequirements: "" } },
-
-    // University of Colombo (5)
-    { institution: institutions[5]._id, name: "BSc in Information Systems", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Science", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Public university degree in information systems.", duration: "3 years", requirements: { gpa: 2.5, requiredField: "IT / Computing", otherRequirements: "Good A/L results + UGC selection" } },
-    { institution: institutions[5]._id, name: "BSc in Physical Science", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["Science", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Physical science degree with IT specialization.", duration: "3 years", requirements: { gpa: 2.5, requiredField: "Science", otherRequirements: "A/L Science stream with good results" } },
-    { institution: institutions[5]._id, name: "Diploma in Library and Information Science", educationLevel: "A/L", description: "Diploma for A/L qualified students in library science.", duration: "1 year", requirements: { alStream: "Any", alPasses: 3, otherRequirements: "" } },
-    { institution: institutions[5]._id, name: "Certificate in Computer Science", educationLevel: "O/L", description: "Certificate programme for O/L qualified students.", duration: "6 months", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics"], otherRequirements: "" } },
-
-    // IIT (6)
-    { institution: institutions[6]._id, name: "BEng (Hons) Software Engineering", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["Engineering", "IT / Computing", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "British Computer Society accredited software engineering degree.", duration: "4 years", requirements: { gpa: 2.5, requiredField: "Engineering", otherRequirements: "3 passes in A/L (any stream) + IIT aptitude test" } },
-    { institution: institutions[6]._id, name: "BSc (Hons) Computer Science", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Computer science degree with cybersecurity specialization.", duration: "4 years", requirements: { gpa: 2.5, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream)" } },
-    { institution: institutions[6]._id, name: "Foundation Certificate in Higher Education", educationLevel: "O/L", description: "Foundation for O/L students to enter IIT degree programmes.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-    { institution: institutions[6]._id, name: "HND in Computing", educationLevel: "A/L", description: "Pearson HND in computing programme.", duration: "2 years", requirements: { alStream: "Any", alPasses: 2, otherRequirements: "" } },
-
-    // APIIT Sri Lanka (7)
-    { institution: institutions[7]._id, name: "BSc (Hons) Computer Science", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Staffordshire University UK degree in computer science.", duration: "3 years", requirements: { gpa: 2.5, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or APIIT foundation" } },
-    { institution: institutions[7]._id, name: "BSc (Hons) Software Engineering", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["IT / Computing", "Software Engineering", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Software engineering degree with mobile app development focus.", duration: "3 years", requirements: { gpa: 2.5, requiredField: "IT / Computing", otherRequirements: "3 passes in A/L (any stream) or APIIT foundation" } },
-    { institution: institutions[7]._id, name: "Foundation in IT", educationLevel: "O/L", description: "Foundation programme for O/L students.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-    { institution: institutions[7]._id, name: "Diploma in Business Administration", educationLevel: "O/L", description: "Business diploma for O/L qualified students.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-
-    // KDU (8)
-    { institution: institutions[8]._id, name: "BSc in Defence and Strategic Studies", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Defence university degree with IT components.", duration: "3 years", requirements: { gpa: 2.0, requiredField: "Any", otherRequirements: "3 passes in A/L + defence clearance" } },
-    { institution: institutions[8]._id, name: "BSc in Management and Information Technology", educationLevel: "Bachelor", entryType: "Normal Entry", acceptedFields: ["Business / Management", "IT / Computing", "Any"], acceptedQualificationTypes: [], acceptedQualificationNames: [], description: "Management and IT combined degree programme.", duration: "4 years", requirements: { gpa: 2.0, requiredField: "Any", otherRequirements: "3 passes in A/L (any stream)" } },
-    { institution: institutions[8]._id, name: "Diploma in Logistics Management", educationLevel: "A/L", description: "Logistics diploma for A/L qualified students.", duration: "1 year", requirements: { alStream: "Any", alPasses: 2, otherRequirements: "" } },
-    { institution: institutions[8]._id, name: "Certificate in IT Fundamentals", educationLevel: "O/L", description: "IT certificate for O/L qualified students.", duration: "6 months", requirements: { olPasses: 5, otherRequirements: "" } },
-
-    // Royal Institute Colombo (9)
-    { institution: institutions[9]._id, name: "Diploma in Accounting and Finance", educationLevel: "O/L", description: "Accounting diploma for O/L qualified students.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "Commerce"], otherRequirements: "" } },
-    { institution: institutions[9]._id, name: "HND in Business", educationLevel: "A/L", description: "Business HND for A/L qualified students.", duration: "2 years", requirements: { alStream: "Commerce", alPasses: 2, otherRequirements: "" } },
-    { institution: institutions[9]._id, name: "BSc in Business Management", educationLevel: "Bachelor", entryType: "Direct Entry", acceptedFields: ["Business / Management", "Any"], acceptedQualificationTypes: ["HND", "Diploma", "A/L"], acceptedQualificationNames: ["Pearson HND", "SLIATE HND"], description: "Business management degree programme.", duration: "3 years", requirements: { gpa: 2.0, requiredField: "Business / Management", otherRequirements: "A/L 3 passes or HND completion" } },
-    { institution: institutions[9]._id, name: "Foundation in Business", educationLevel: "O/L", description: "Foundation programme for business degree entry.", duration: "1 year", requirements: { olPasses: 6, olMandatorySubjects: ["Mathematics", "English"], otherRequirements: "" } },
-  ];
+  const courses = buildCareerPathwayCourses(institutions);
 
   await Course.insertMany(courses);
   console.log(`Inserted ${courses.length} courses.\n`);
@@ -902,7 +906,11 @@ async function seed() {
   process.exit(0);
 }
 
-seed().catch((err) => {
-  console.error("Seed failed:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  seed().catch((err) => {
+    console.error("Seed failed:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { buildCareerPathwayCourses };

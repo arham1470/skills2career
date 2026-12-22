@@ -1,5 +1,93 @@
 const mongoose = require("mongoose");
 
+const AWARD_LEVELS = [
+  "Foundation",
+  "Certificate",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+];
+
+const QUALIFICATION_TYPES = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
+
+const AL_STREAMS = ["Arts", "Commerce", "Science", "Technology", "Any", null];
+
+const FIELDS_OF_STUDY = [
+  "Any",
+  "IT / Computing",
+  "Business / Management",
+  "Engineering",
+  "Science",
+  "Arts / Humanities",
+  "Law",
+  "Medicine / Health Sciences",
+  "Hospitality / Tourism",
+];
+
+const entryRequirementsSchema = new mongoose.Schema(
+  {
+    // Prior qualification types accepted for admission (e.g. ["O/L"], ["A/L"], ["HND", "Diploma"])
+    qualificationTypes: {
+      type: [String],
+      enum: QUALIFICATION_TYPES,
+      default: [],
+    },
+    // Specific qualification names accepted (e.g. ["Pearson HND", "SLIATE HND"])
+    qualificationNames: {
+      type: [String],
+      default: [],
+    },
+    // O/L academic conditions
+    olPasses: {
+      type: Number,
+      min: 0,
+      max: 9,
+      default: null,
+    },
+    olMandatorySubjects: {
+      type: [String],
+      default: [],
+    },
+    // A/L academic conditions
+    alStream: {
+      type: String,
+      enum: AL_STREAMS,
+      default: null,
+    },
+    alPasses: {
+      type: Number,
+      min: 0,
+      max: 4,
+      default: null,
+    },
+    // Higher-education academic conditions
+    gpa: {
+      type: Number,
+      min: 0,
+      max: 4,
+      default: null,
+    },
+    acceptedFields: {
+      type: [String],
+      default: ["Any"],
+    },
+    requiredField: {
+      type: String,
+      enum: FIELDS_OF_STUDY,
+      default: "Any",
+    },
+    otherRequirements: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+  },
+  { _id: false }
+);
+
 const courseSchema = new mongoose.Schema(
   {
     name: {
@@ -12,10 +100,16 @@ const courseSchema = new mongoose.Schema(
       ref: "Institution",
       required: [true, "Institution is required"],
     },
-    educationLevel: {
+    // Qualification awarded by completing the course
+    awardLevel: {
       type: String,
-      enum: ["O/L", "A/L", "HND", "Bachelor", "Diploma"],
-      required: [true, "Education level is required"],
+      enum: AWARD_LEVELS,
+      required: [true, "Award level is required"],
+    },
+    // Qualifications and academic conditions required for admission
+    entryRequirements: {
+      type: entryRequirementsSchema,
+      default: () => ({}),
     },
     description: {
       type: String,
@@ -31,75 +125,6 @@ const courseSchema = new mongoose.Schema(
       enum: ["Normal Entry", "Top-Up", "Final Year Entry", "Direct Entry"],
       default: "Normal Entry",
     },
-    // Flexible field acceptance (replaces strict requiredField equality)
-    acceptedFields: {
-      type: [String],
-      default: ["Any"],
-    },
-    // What prior qualification types this course accepts (e.g., ["HND", "Diploma"])
-    acceptedQualificationTypes: {
-      type: [String],
-      default: [],
-    },
-    // What specific qualification names this course accepts (e.g., ["Pearson HND", "SLIATE HND"])
-    acceptedQualificationNames: {
-      type: [String],
-      default: [],
-    },
-    // Requirements based on education level
-    requirements: {
-      // For O/L level courses
-      olPasses: {
-        type: Number,
-        min: 0,
-        max: 9,
-        default: null,
-      },
-      olMandatorySubjects: {
-        type: [String],
-        default: [],
-      },
-      // For A/L level courses
-      alStream: {
-        type: String,
-        enum: ["Arts", "Commerce", "Science", "Technology", "Any", null],
-        default: null,
-      },
-      alPasses: {
-        type: Number,
-        min: 0,
-        max: 4,
-        default: null,
-      },
-      // For HND / Bachelor / Diploma
-      gpa: {
-        type: Number,
-        min: 0,
-        max: 4,
-        default: null,
-      },
-      requiredField: {
-        type: String,
-        enum: [
-          "Any",
-          "IT / Computing",
-          "Business / Management",
-          "Engineering",
-          "Science",
-          "Arts / Humanities",
-          "Law",
-          "Medicine / Health Sciences",
-          "Hospitality / Tourism",
-        ],
-        default: "Any",
-      },
-      // General requirements
-      otherRequirements: {
-        type: String,
-        trim: true,
-        default: "",
-      },
-    },
     isActive: {
       type: Boolean,
       default: true,
@@ -108,4 +133,11 @@ const courseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Course", courseSchema);
+const Course = mongoose.model("Course", courseSchema);
+
+Course.AWARD_LEVELS = AWARD_LEVELS;
+Course.QUALIFICATION_TYPES = QUALIFICATION_TYPES;
+Course.AL_STREAMS = AL_STREAMS;
+Course.FIELDS_OF_STUDY = FIELDS_OF_STUDY;
+
+module.exports = Course;

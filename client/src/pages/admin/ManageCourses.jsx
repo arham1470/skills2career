@@ -4,7 +4,16 @@ import { Plus, BookOpen, Building2, Pencil, Trash2, X, Search, GraduationCap, Fi
 import api from "../../utils/api";
 import Button from "../../components/ui/Button";
 
-const educationLevels = ["O/L", "A/L", "Diploma", "HND", "Bachelor"];
+const awardLevels = [
+  "Foundation",
+  "Certificate",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+];
 const alStreams = ["Arts", "Commerce", "Science", "Technology", "Any"];
 const olSubjects = [
   "Mathematics", "Science", "English", "Sinhala", "Tamil",
@@ -45,17 +54,26 @@ const ManageCourses = () => {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
+  const emptyEntryRequirements = {
+    qualificationTypes: [],
+    qualificationNames: [],
+    olPasses: "",
+    olMandatorySubjects: [],
+    alStream: "",
+    alPasses: "",
+    gpa: "",
+    acceptedFields: ["Any"],
+    requiredField: "Any",
+    otherRequirements: "",
+  };
   const [form, setForm] = useState({
     name: "",
     institution: "",
-    educationLevel: "O/L",
+    awardLevel: "Diploma",
     description: "",
     duration: "",
-    requirements: { olPasses: "", olMandatorySubjects: [], alStream: "", alPasses: "", gpa: "", requiredField: "Any", otherRequirements: "" },
     entryType: "Normal Entry",
-    acceptedFields: ["Any"],
-    acceptedQualificationTypes: [],
-    acceptedQualificationNames: [],
+    entryRequirements: emptyEntryRequirements,
   });
   const [submitting, setSubmitting] = useState(false);
 
@@ -83,35 +101,37 @@ const ManageCourses = () => {
     setForm({
       name: "",
       institution: "",
-      educationLevel: "O/L",
+      awardLevel: "Diploma",
       description: "",
       duration: "",
-      requirements: { olPasses: "", olMandatorySubjects: [], alStream: "", alPasses: "", gpa: "", requiredField: "Any", otherRequirements: "" },
+      entryType: "Normal Entry",
+      entryRequirements: { ...emptyEntryRequirements },
     });
     setShowModal(true);
   };
 
   const openEdit = (course) => {
     setEditing(course);
+    const er = course.entryRequirements || {};
     setForm({
       name: course.name,
       institution: course.institution?._id || course.institution || "",
-      educationLevel: course.educationLevel,
+      awardLevel: course.awardLevel,
       description: course.description || "",
       duration: course.duration || "",
-      requirements: {
-        olPasses: course.requirements?.olPasses?.toString() || "",
-        olMandatorySubjects: course.requirements?.olMandatorySubjects || [],
-        alStream: course.requirements?.alStream || "",
-        alPasses: course.requirements?.alPasses?.toString() || "",
-        gpa: course.requirements?.gpa?.toString() || "",
-        requiredField: course.requirements?.requiredField || "Any",
-        otherRequirements: course.requirements?.otherRequirements || "",
-      },
       entryType: course.entryType || "Normal Entry",
-      acceptedFields: course.acceptedFields || ["Any"],
-      acceptedQualificationTypes: course.acceptedQualificationTypes || [],
-      acceptedQualificationNames: course.acceptedQualificationNames || [],
+      entryRequirements: {
+        qualificationTypes: er.qualificationTypes || [],
+        qualificationNames: er.qualificationNames || [],
+        olPasses: er.olPasses?.toString() || "",
+        olMandatorySubjects: er.olMandatorySubjects || [],
+        alStream: er.alStream || "",
+        alPasses: er.alPasses?.toString() || "",
+        gpa: er.gpa?.toString() || "",
+        acceptedFields: er.acceptedFields || ["Any"],
+        requiredField: er.requiredField || "Any",
+        otherRequirements: er.otherRequirements || "",
+      },
     });
     setShowModal(true);
   };
@@ -119,20 +139,20 @@ const ManageCourses = () => {
   const handleReqChange = (field, value) => {
     setForm((prev) => ({
       ...prev,
-      requirements: { ...prev.requirements, [field]: value },
+      entryRequirements: { ...prev.entryRequirements, [field]: value },
     }));
   };
 
   const toggleSubject = (subject) => {
     setForm((prev) => {
-      const exists = prev.requirements.olMandatorySubjects.includes(subject);
+      const exists = prev.entryRequirements.olMandatorySubjects.includes(subject);
       return {
         ...prev,
-        requirements: {
-          ...prev.requirements,
+        entryRequirements: {
+          ...prev.entryRequirements,
           olMandatorySubjects: exists
-            ? prev.requirements.olMandatorySubjects.filter((s) => s !== subject)
-            : [...prev.requirements.olMandatorySubjects, subject],
+            ? prev.entryRequirements.olMandatorySubjects.filter((s) => s !== subject)
+            : [...prev.entryRequirements.olMandatorySubjects, subject],
         },
       };
     });
@@ -142,19 +162,26 @@ const ManageCourses = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const er = form.entryRequirements;
       const payload = {
-        ...form,
-        requirements: {
-          ...form.requirements,
-          olPasses: form.requirements.olPasses ? parseInt(form.requirements.olPasses) : null,
-          alPasses: form.requirements.alPasses ? parseInt(form.requirements.alPasses) : null,
-          gpa: form.requirements.gpa ? parseFloat(form.requirements.gpa) : null,
+        name: form.name,
+        institution: form.institution,
+        awardLevel: form.awardLevel,
+        description: form.description,
+        duration: form.duration,
+        entryType: form.entryType,
+        entryRequirements: {
+          ...er,
+          qualificationTypes: er.qualificationTypes || [],
+          qualificationNames: er.qualificationNames || [],
+          olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
+          alStream: er.alStream || null,
+          alPasses: er.alPasses !== "" ? parseInt(er.alPasses) : null,
+          gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
+          acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
+          requiredField: er.requiredField || "Any",
         },
       };
-      // Ensure arrays are sent even if empty
-      payload.acceptedFields = form.acceptedFields || ["Any"];
-      payload.acceptedQualificationTypes = form.acceptedQualificationTypes || [];
-      payload.acceptedQualificationNames = form.acceptedQualificationNames || [];
 
       if (editing) {
         await api.put(`/courses/${editing._id}`, payload);
@@ -251,7 +278,7 @@ const ManageCourses = () => {
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-50 text-purple-700">
-                      {course.educationLevel}
+                      {course.awardLevel}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -316,13 +343,13 @@ const ManageCourses = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Education Level</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Award Level</label>
                   <select
-                    value={form.educationLevel}
-                    onChange={(e) => setForm({ ...form, educationLevel: e.target.value })}
+                    value={form.awardLevel}
+                    onChange={(e) => setForm({ ...form, awardLevel: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-200 outline-none transition-all"
                   >
-                    {educationLevels.map((level) => (
+                    {awardLevels.map((level) => (
                       <option key={level} value={level}>{level}</option>
                     ))}
                   </select>
@@ -360,17 +387,51 @@ const ManageCourses = () => {
                 </div>
               </div>
 
-              {/* Requirements based on education level */}
+              {/* Admission requirements */}
               <div className="border-t border-gray-100 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-3">Requirements</h3>
+                <h3 className="text-sm font-semibold text-gray-900 mb-3">Entry Requirements</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {form.educationLevel === "O/L" && (
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Types</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {qualificationTypes.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => {
+                              const exists = prev.entryRequirements.qualificationTypes.includes(q);
+                              return {
+                                ...prev,
+                                entryRequirements: {
+                                  ...prev.entryRequirements,
+                                  qualificationTypes: exists
+                                    ? prev.entryRequirements.qualificationTypes.filter((x) => x !== q)
+                                    : [...prev.entryRequirements.qualificationTypes, q],
+                                },
+                              };
+                            });
+                          }}
+                          className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+                            form.entryRequirements.qualificationTypes.includes(q)
+                              ? "bg-primary-100 text-primary-700 border border-primary-300"
+                              : "bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200"
+                          }`}
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-gray-400 mt-1">Leave empty to accept any</p>
+                  </div>
+
+                  {form.entryRequirements.qualificationTypes.includes("O/L") && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min O/L Passes Required</label>
                         <select
-                          value={form.requirements.olPasses}
+                          value={form.entryRequirements.olPasses}
                           onChange={(e) => handleReqChange("olPasses", e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                         >
@@ -389,7 +450,7 @@ const ManageCourses = () => {
                               type="button"
                               onClick={() => toggleSubject(sub)}
                               className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
-                                form.requirements.olMandatorySubjects.includes(sub)
+                                form.entryRequirements.olMandatorySubjects.includes(sub)
                                   ? "bg-primary-100 text-primary-700 border border-primary-300"
                                   : "bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200"
                               }`}
@@ -402,12 +463,12 @@ const ManageCourses = () => {
                     </>
                   )}
 
-                  {form.educationLevel === "A/L" && (
+                  {form.entryRequirements.qualificationTypes.includes("A/L") && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Required Stream</label>
                         <select
-                          value={form.requirements.alStream}
+                          value={form.entryRequirements.alStream}
                           onChange={(e) => handleReqChange("alStream", e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                         >
@@ -420,7 +481,7 @@ const ManageCourses = () => {
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min A/L Passes</label>
                         <select
-                          value={form.requirements.alPasses}
+                          value={form.entryRequirements.alPasses}
                           onChange={(e) => handleReqChange("alPasses", e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                         >
@@ -433,38 +494,9 @@ const ManageCourses = () => {
                     </>
                   )}
 
-                  {["HND", "Bachelor", "Diploma"].includes(form.educationLevel) && (
+                  {(["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(form.awardLevel) ||
+                    form.entryRequirements.qualificationTypes.some((q) => ["Diploma", "HND", "Bachelor"].includes(q))) && (
                     <>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Types</label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {qualificationTypes.map((q) => (
-                            <button
-                              key={q}
-                              type="button"
-                              onClick={() => {
-                                setForm((prev) => {
-                                  const exists = prev.acceptedQualificationTypes.includes(q);
-                                  return {
-                                    ...prev,
-                                    acceptedQualificationTypes: exists
-                                      ? prev.acceptedQualificationTypes.filter((x) => x !== q)
-                                      : [...prev.acceptedQualificationTypes, q],
-                                  };
-                                });
-                              }}
-                              className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
-                                form.acceptedQualificationTypes.includes(q)
-                                  ? "bg-primary-100 text-primary-700 border border-primary-300"
-                                  : "bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200"
-                              }`}
-                            >
-                              {q}
-                            </button>
-                          ))}
-                        </div>
-                        <p className="text-[10px] text-gray-400 mt-1">Leave empty to accept any</p>
-                      </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min GPA Required</label>
                         <input
@@ -472,7 +504,7 @@ const ManageCourses = () => {
                           step="0.1"
                           min="0"
                           max="4"
-                          value={form.requirements.gpa}
+                          value={form.entryRequirements.gpa}
                           onChange={(e) => handleReqChange("gpa", e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                           placeholder="e.g. 2.5"
@@ -487,17 +519,20 @@ const ManageCourses = () => {
                               type="button"
                               onClick={() => {
                                 setForm((prev) => {
-                                  const exists = prev.acceptedFields.includes(f);
+                                  const exists = prev.entryRequirements.acceptedFields.includes(f);
                                   return {
                                     ...prev,
-                                    acceptedFields: exists
-                                      ? prev.acceptedFields.filter((x) => x !== f)
-                                      : [...prev.acceptedFields, f],
+                                    entryRequirements: {
+                                      ...prev.entryRequirements,
+                                      acceptedFields: exists
+                                        ? prev.entryRequirements.acceptedFields.filter((x) => x !== f)
+                                        : [...prev.entryRequirements.acceptedFields, f],
+                                    },
                                   };
                                 });
                               }}
                               className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
-                                form.acceptedFields.includes(f)
+                                form.entryRequirements.acceptedFields.includes(f)
                                   ? "bg-primary-100 text-primary-700 border border-primary-300"
                                   : "bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200"
                               }`}
@@ -512,13 +547,13 @@ const ManageCourses = () => {
                         <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Names (Optional)</label>
                         <input
                           list="admin-qual-names"
-                          value={form.acceptedQualificationNames.join(", ")}
+                          value={form.entryRequirements.qualificationNames.join(", ")}
                           onChange={(e) => {
                             const vals = e.target.value
                               .split(",")
                               .map((s) => s.trim())
                               .filter(Boolean);
-                            setForm((prev) => ({ ...prev, acceptedQualificationNames: vals }));
+                            handleReqChange("qualificationNames", vals);
                           }}
                           placeholder="e.g., Pearson HND, SLIATE HND"
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
@@ -533,7 +568,7 @@ const ManageCourses = () => {
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Required Field of Study (Legacy)</label>
                         <select
-                          value={form.requirements.requiredField}
+                          value={form.entryRequirements.requiredField}
                           onChange={(e) => handleReqChange("requiredField", e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                         >
@@ -549,7 +584,7 @@ const ManageCourses = () => {
                   <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-gray-600 mb-1">Other Requirements</label>
                     <input
-                      value={form.requirements.otherRequirements}
+                      value={form.entryRequirements.otherRequirements}
                       onChange={(e) => handleReqChange("otherRequirements", e.target.value)}
                       className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                       placeholder="Any additional requirements"

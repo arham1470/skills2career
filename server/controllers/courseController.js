@@ -3,10 +3,11 @@ const Institution = require("../models/Institution");
 
 exports.getCourses = async (req, res) => {
   try {
-    const { institution, educationLevel } = req.query;
+    const { institution, awardLevel, educationLevel } = req.query;
     const filter = { isActive: true };
     if (institution) filter.institution = institution;
-    if (educationLevel) filter.educationLevel = educationLevel;
+    const requestedLevel = awardLevel || educationLevel;
+    if (requestedLevel) filter.awardLevel = requestedLevel;
 
     const courses = await Course.find(filter)
       .populate("institution", "name location image")
@@ -42,8 +43,8 @@ exports.getCourse = async (req, res) => {
 
 exports.createCourse = async (req, res) => {
   try {
-    const { name, institution, educationLevel, description, duration, requirements, entryType, acceptedFields, acceptedQualificationTypes, acceptedQualificationNames } = req.body;
-    
+    const { name, institution, awardLevel, description, duration, entryRequirements, entryType } = req.body;
+
     const institutionExists = await Institution.findById(institution);
     if (!institutionExists) {
       return res.status(404).json({ success: false, message: "Institution not found" });
@@ -52,14 +53,11 @@ exports.createCourse = async (req, res) => {
     const course = await Course.create({
       name,
       institution,
-      educationLevel,
+      awardLevel,
       description,
       duration,
-      requirements,
+      entryRequirements,
       entryType,
-      acceptedFields,
-      acceptedQualificationTypes,
-      acceptedQualificationNames,
     });
 
     const populatedCourse = await Course.findById(course._id).populate("institution", "name location image");
