@@ -8,6 +8,10 @@ const Internship = require("../models/Internship");
 const Application = require("../models/Application");
 const Institution = require("../models/Institution");
 const Course = require("../models/Course");
+const Interview = require("../models/Interview");
+const Notification = require("../models/Notification");
+const Conversation = require("../models/Conversation");
+const Message = require("../models/Message");
 
 const employers = [
   {
@@ -194,7 +198,7 @@ const employers = [
         additionalSkills: ["Report Writing", "Field Research"],
         description: "Conduct environmental impact assessments for construction projects.",
         responsibilities: "Collect field data, analyze environmental factors, write reports.",
-        status: "Active",
+        status: "Closed",
       },
       {
         title: "Full Stack Developer Intern",
@@ -208,6 +212,35 @@ const employers = [
         description: "Build internal tools and dashboards for project tracking.",
         responsibilities: "Develop full-stack features, fix bugs, write documentation.",
         status: "Active",
+      },
+    ],
+  },
+  {
+    email: "employer4@test.com",
+    password: "Test@123",
+    verified: false,
+    company: {
+      companyName: "CloudMint Labs",
+      industry: "Information Technology",
+      description: "A startup building cloud-native SaaS products. Awaiting admin verification for demo testing.",
+      website: "https://cloudmint.test",
+      contactEmail: "hello@cloudmint.test",
+      contactPhone: "0114567890",
+      location: "Colombo",
+    },
+    internships: [
+      {
+        title: "Mobile App Developer Intern",
+        category: "Software Development",
+        location: "Colombo",
+        mode: "Remote",
+        salaryMin: 30000,
+        salaryMax: 45000,
+        coreSkills: ["React Native", "JavaScript", "REST API"],
+        additionalSkills: ["TypeScript", "Firebase"],
+        description: "Build cross-platform mobile applications using React Native.",
+        responsibilities: "Develop mobile screens, integrate APIs, test on devices.",
+        status: "Draft",
       },
     ],
   },
@@ -258,7 +291,12 @@ const seekers = [
         preferredLocations: ["Colombo", "Remote"],
       },
     },
-    applyTo: [0, 1, 7, 11],
+    applyTo: [
+      { index: 0, status: "Shortlisted" },
+      { index: 1, status: "Pending" },
+      { index: 7, status: "Rejected" },
+      { index: 11, status: "Selected" },
+    ],
   },
   {
     email: "seeker2@test.com",
@@ -305,7 +343,143 @@ const seekers = [
         preferredLocations: ["Kandy", "Colombo"],
       },
     },
-    applyTo: [2, 4, 5, 6],
+    applyTo: [
+      { index: 2, status: "Selected" },
+      { index: 4, status: "Shortlisted" },
+      { index: 5, status: "Pending" },
+      { index: 6, status: "Rejected" },
+    ],
+  },
+  {
+    email: "seeker3@test.com",
+    password: "Test@123",
+    profile: {
+      fullName: "Nimal Fernando",
+      phone: "0712345678",
+      address: "78 Kandy Road, Kurunegala",
+      profileTitle: "Backend & Data Enthusiast",
+      summary: "IT graduate with a strong interest in backend development, APIs and data analysis. Comfortable working with Node.js, Python and SQL.",
+      availability: "1 Month",
+      skills: ["Node.js", "Express", "MongoDB", "Python", "SQL", "Git"],
+      coreSkills: ["Node.js", "Express", "MongoDB"],
+      additionalSkills: ["REST API", "Docker", "Python"],
+      languages: [
+        { language: "English", level: "Fluent" },
+        { language: "Sinhala", level: "Native" },
+      ],
+      education: [
+        {
+          institution: "University of Moratuwa",
+          qualificationLevel: "BSc Information Technology",
+          description: "Focused on software engineering and databases",
+          startDate: "2021-10",
+          endDate: "2025-06",
+          current: false,
+        },
+      ],
+      experience: [
+        {
+          company: "CodeCraft Labs",
+          role: "Software Engineering Intern",
+          description: "Developed REST APIs with Node.js and wrote database queries.",
+          startDate: "2024-06",
+          endDate: "2024-12",
+          current: false,
+        },
+      ],
+      preferences: {
+        categories: ["Software Development", "Data Science"],
+        workingMode: ["On-site", "Remote"],
+        expectedSalary: "45000",
+        preferredLocations: ["Colombo"],
+      },
+    },
+    applyTo: [
+      { index: 1, status: "Shortlisted" },
+      { index: 7, status: "Pending" },
+      { index: 11, status: "Pending" },
+    ],
+  },
+  {
+    email: "seeker4@test.com",
+    password: "Test@123",
+    profile: {
+      fullName: "Tharushi Jayawardena",
+      phone: "0763456789",
+      address: "22 Lake Road, Negombo",
+      profileTitle: "QA Engineer & Frontend Learner",
+      summary: "Detail-oriented IT undergraduate with hands-on QA testing experience and an interest in frontend development.",
+      availability: "Immediate",
+      skills: ["Manual Testing", "Selenium", "Test Cases", "JIRA", "React", "JavaScript", "HTML", "CSS"],
+      coreSkills: ["Manual Testing", "Selenium", "Test Cases"],
+      additionalSkills: ["React", "JavaScript", "HTML", "CSS"],
+      languages: [
+        { language: "English", level: "Fluent" },
+        { language: "Sinhala", level: "Native" },
+      ],
+      education: [
+        {
+          institution: "SLIIT",
+          qualificationLevel: "BSc Information Technology",
+          description: "Currently in final year",
+          startDate: "2022-09",
+          endDate: "2026-06",
+          current: true,
+        },
+      ],
+      experience: [
+        {
+          company: "SoftBridge (Pvt) Ltd",
+          role: "QA Intern",
+          description: "Created test cases and performed regression testing on web apps.",
+          startDate: "2024-07",
+          endDate: "2024-12",
+          current: false,
+        },
+      ],
+      preferences: {
+        categories: ["Quality Assurance", "Software Development"],
+        workingMode: ["On-site", "Hybrid"],
+        expectedSalary: "35000",
+        preferredLocations: ["Colombo", "Negombo"],
+      },
+    },
+    applyTo: [
+      { index: 0, status: "Pending" },
+      { index: 2, status: "Pending" },
+      { index: 3, status: "Selected" },
+    ],
+  },
+  {
+    email: "seeker5@test.com",
+    password: "Test@123",
+    profile: {
+      fullName: "Dinuka Rajapaksha",
+      phone: "0778765432",
+      address: "5 Hill Street, Kandy",
+      profileTitle: "Aspiring Digital Marketer",
+      summary: "Fresh graduate looking to start a career in digital marketing and social media content.",
+      availability: "Immediate",
+      skills: ["Social Media Marketing", "Canva", "Content Writing"],
+      coreSkills: ["Social Media Marketing"],
+      additionalSkills: ["Canva", "Content Writing"],
+      languages: [
+        { language: "English", level: "Intermediate" },
+        { language: "Sinhala", level: "Native" },
+      ],
+      education: [],
+      experience: [],
+      preferences: {
+        categories: ["Marketing"],
+        workingMode: ["Remote", "Hybrid"],
+        expectedSalary: "25000",
+        preferredLocations: ["Kandy", "Remote"],
+      },
+    },
+    applyTo: [
+      { index: 4, status: "Pending" },
+      { index: 6, status: "Pending" },
+    ],
   },
 ];
 
@@ -404,82 +578,325 @@ async function seedCareerPathway() {
   console.log("- Bachelor with GPA 2.5+: ~10 courses\n");
 }
 
+// ============ DEMO ACTIVITY DATA ============
+const dayOffset = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split("T")[0];
+};
+
+const interviews = [
+  {
+    seekerEmail: "seeker1@test.com",
+    internshipTitle: "Frontend Developer Intern",
+    type: "zoom",
+    dateOffset: 7,
+    time: "10:00 AM",
+    zoomLink: "https://zoom.us/j/1234567890",
+    notes: "Technical interview with the frontend team.",
+    status: "Scheduled",
+  },
+  {
+    seekerEmail: "seeker1@test.com",
+    internshipTitle: "Full Stack Developer Intern",
+    type: "walkin",
+    dateOffset: -10,
+    time: "02:00 PM",
+    address: "TechNova Solutions, 100 Galle Road, Colombo 03",
+    notes: "Bring a valid ID and portfolio.",
+    status: "Completed",
+  },
+  {
+    seekerEmail: "seeker2@test.com",
+    internshipTitle: "Digital Marketing Intern",
+    type: "walkin",
+    dateOffset: 5,
+    time: "11:30 AM",
+    address: "GreenLeaf Marketing, 25 Peradeniya Road, Kandy",
+    notes: "Portfolio review session.",
+    status: "Scheduled",
+  },
+  {
+    seekerEmail: "seeker3@test.com",
+    internshipTitle: "Backend Developer Intern",
+    type: "zoom",
+    dateOffset: 3,
+    time: "03:00 PM",
+    zoomLink: "https://zoom.us/j/0987654321",
+    notes: "System design discussion.",
+    status: "Scheduled",
+  },
+  {
+    seekerEmail: "seeker4@test.com",
+    internshipTitle: "QA Engineering Intern",
+    type: "walkin",
+    dateOffset: -5,
+    time: "09:30 AM",
+    address: "TechNova Solutions, 100 Galle Road, Colombo 03",
+    notes: "Testing practical assessment.",
+    status: "Completed",
+  },
+];
+
+const notifications = [
+  { userEmail: "seeker1@test.com", message: "Welcome to CareerBridge! Complete your profile to improve your match scores.", type: "info", read: true, link: "/seeker/profile" },
+  { userEmail: "seeker1@test.com", message: "Your application for Frontend Developer Intern has been shortlisted.", type: "success", read: false, link: "/seeker/applications" },
+  { userEmail: "seeker1@test.com", message: "Your interview for Full Stack Developer Intern has been completed.", type: "info", read: true, link: "/seeker/applications" },
+  { userEmail: "seeker2@test.com", message: "Your application for Digital Marketing Intern has been shortlisted.", type: "success", read: false, link: "/seeker/applications" },
+  { userEmail: "seeker2@test.com", message: "You have been selected for UI/UX Design Intern.", type: "success", read: false, link: "/seeker/applications" },
+  { userEmail: "seeker3@test.com", message: "Your application for Backend Developer Intern has been shortlisted.", type: "success", read: false, link: "/seeker/applications" },
+  { userEmail: "seeker4@test.com", message: "You have been selected for QA Engineering Intern.", type: "success", read: false, link: "/seeker/applications" },
+  { userEmail: "employer1@test.com", message: "New application received for Frontend Developer Intern", type: "info", read: false, link: "/employer/applications" },
+  { userEmail: "employer1@test.com", message: "New application received for Backend Developer Intern", type: "info", read: false, link: "/employer/applications" },
+  { userEmail: "employer2@test.com", message: "New application received for Digital Marketing Intern", type: "info", read: false, link: "/employer/applications" },
+  { userEmail: "admin@skills2career.lk", message: "A new company (CloudMint Labs) is awaiting verification.", type: "warning", read: false, link: "/admin/verify-companies" },
+];
+
+const conversations = [
+  {
+    seekerEmail: "seeker1@test.com",
+    employerEmail: "employer1@test.com",
+    internshipTitle: "Frontend Developer Intern",
+    messages: [
+      { from: "employer", text: "Hi Amal, thanks for applying for the Frontend Developer Intern role. Your React portfolio looks great!", hoursAgo: 50 },
+      { from: "seeker", text: "Thank you! I'd love to learn more about the team and the tech stack.", hoursAgo: 48 },
+      { from: "employer", text: "We've scheduled a Zoom interview for next week. You'll find the details on your applications page.", hoursAgo: 24 },
+    ],
+  },
+  {
+    seekerEmail: "seeker2@test.com",
+    employerEmail: "employer2@test.com",
+    internshipTitle: "Digital Marketing Intern",
+    messages: [
+      { from: "employer", text: "Hi Kavindi, we were impressed by your design portfolio.", hoursAgo: 30 },
+      { from: "seeker", text: "Thank you! Happy to discuss the Digital Marketing Intern role further.", hoursAgo: 26 },
+    ],
+  },
+];
+
+const hoursAgo = (hours) => new Date(Date.now() - hours * 60 * 60 * 1000);
+
+async function ensureUser({ email, password, role }) {
+  let user = await User.findOne({ email });
+  if (user) {
+    const update = {};
+    if (user.role !== role) update.role = role;
+    if (!user.isVerified) update.isVerified = true;
+    if (Object.keys(update).length > 0) {
+      user = await User.findByIdAndUpdate(user._id, { $set: update }, { new: true });
+    }
+    return { user, created: false };
+  }
+  user = await User.create({ email, password, role, isVerified: true });
+  return { user, created: true };
+}
+
 // ============ MAIN SEED ============
 async function seed() {
   await connectDB();
   console.log("Starting seed...\n");
 
-  const allInternships = [];
+  // ---- Admin account ----
+  const { user: adminUser, created: adminCreated } = await ensureUser({
+    email: "admin@skills2career.lk",
+    password: "Admin@123",
+    role: "admin",
+  });
+  console.log(adminCreated ? "Admin created: admin@skills2career.lk" : "Admin already exists: admin@skills2career.lk");
 
+  const usersByEmail = { "admin@skills2career.lk": adminUser };
+  const internshipsByTitle = {};
+
+  // ---- Employers, companies & internships ----
   for (const emp of employers) {
-    let user = await User.findOne({ email: emp.email });
-    if (user) {
-      console.log(`Employer ${emp.email} already exists, skipping user creation.`);
-    } else {
-      user = await User.create({ email: emp.email, password: emp.password, role: "employer", isVerified: true });
-      console.log(`Employer created: ${emp.email}`);
-    }
+    const { user, created } = await ensureUser({
+      email: emp.email,
+      password: emp.password,
+      role: "employer",
+    });
+    usersByEmail[emp.email] = user;
+    console.log(created ? `Employer created: ${emp.email}` : `Employer updated: ${emp.email}`);
 
-    let company = await CompanyProfile.findOne({ user: user._id });
-    if (!company) {
-      company = await CompanyProfile.create({ user: user._id, ...emp.company });
-      console.log(`   Company: ${emp.company.companyName}`);
-    }
+    const companyData = {
+      ...emp.company,
+      verified: emp.verified !== false,
+      logo: emp.company.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(emp.company.companyName)}&background=2563eb&color=fff&size=128`,
+    };
+    await CompanyProfile.findOneAndUpdate(
+      { user: user._id },
+      { $set: companyData },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    console.log(`   Company: ${emp.company.companyName} (${companyData.verified ? "verified" : "pending verification"})`);
 
     for (const internData of emp.internships) {
-      let internship = await Internship.findOne({ title: internData.title, postedBy: user._id });
-      if (!internship) {
-        internship = await Internship.create({
-          ...internData,
-          company: emp.company.companyName,
-          postedBy: user._id,
-          deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        });
-        console.log(`   Internship: ${internData.title}`);
-      }
-      allInternships.push(internship);
+      const deadline = new Date(Date.now() + (internData.status === "Closed" ? -5 : 30) * 24 * 60 * 60 * 1000);
+      const internship = await Internship.findOneAndUpdate(
+        { title: internData.title, postedBy: user._id },
+        {
+          $set: {
+            ...internData,
+            company: emp.company.companyName,
+            postedBy: user._id,
+            deadline,
+          },
+        },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      );
+      internshipsByTitle[internData.title] = internship;
+      console.log(`   Internship: ${internData.title} [${internData.status}]`);
     }
     console.log("");
   }
 
+  // Ordered internship list matching the seed definition order (used by applyTo indexes).
+  const orderedInternships = [];
+  for (const emp of employers) {
+    for (const internData of emp.internships) {
+      orderedInternships.push(internshipsByTitle[internData.title]);
+    }
+  }
+
+  // ---- Seekers, profiles & applications ----
+  const applicationsByKey = {};
   for (const sk of seekers) {
-    let user = await User.findOne({ email: sk.email });
-    if (user) {
-      console.log(`Seeker ${sk.email} already exists, skipping user creation.`);
-    } else {
-      user = await User.create({ email: sk.email, password: sk.password, role: "seeker", isVerified: true });
-      console.log(`Seeker created: ${sk.email}`);
-    }
+    const { user, created } = await ensureUser({
+      email: sk.email,
+      password: sk.password,
+      role: "seeker",
+    });
+    usersByEmail[sk.email] = user;
+    console.log(created ? `Seeker created: ${sk.email}` : `Seeker updated: ${sk.email}`);
 
-    let profile = await SeekerProfile.findOne({ user: user._id });
-    if (!profile) {
-      profile = await SeekerProfile.create({ user: user._id, ...sk.profile });
-      console.log(`   Profile: ${sk.profile.fullName}`);
-    }
+    await SeekerProfile.findOneAndUpdate(
+      { user: user._id },
+      { $set: sk.profile },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    console.log(`   Profile: ${sk.profile.fullName}`);
 
-    for (const idx of sk.applyTo) {
-      const internship = allInternships[idx];
+    for (const entry of sk.applyTo) {
+      const idx = typeof entry === "number" ? entry : entry.index;
+      const status = typeof entry === "number" ? "Pending" : entry.status || "Pending";
+      const internship = orderedInternships[idx];
       if (!internship) {
         console.log(`   Internship index ${idx} not found, skipping.`);
         continue;
       }
-      const exists = await Application.findOne({ internship: internship._id, student: user._id });
-      if (!exists) {
-        await Application.create({ internship: internship._id, student: user._id, status: "Pending" });
-        console.log(`   Applied to: ${internship.title}`);
-      }
+      const application = await Application.findOneAndUpdate(
+        { internship: internship._id, student: user._id },
+        { $set: { status } },
+        { new: true, upsert: true, setDefaultsOnInsert: true }
+      );
+      applicationsByKey[`${sk.email}::${internship.title}`] = application;
+      console.log(`   Applied to: ${internship.title} [${status}]`);
     }
     console.log("");
   }
 
-  // Seed Career Pathway data
+  // ---- Interviews ----
+  for (const iv of interviews) {
+    const seeker = usersByEmail[iv.seekerEmail];
+    const internship = internshipsByTitle[iv.internshipTitle];
+    if (!seeker || !internship) continue;
+    const application = applicationsByKey[`${iv.seekerEmail}::${iv.internshipTitle}`];
+    if (!application) continue;
+
+    await Interview.findOneAndUpdate(
+      { application: application._id },
+      {
+        $set: {
+          application: application._id,
+          employer: internship.postedBy,
+          seeker: seeker._id,
+          internship: internship._id,
+          type: iv.type,
+          date: dayOffset(iv.dateOffset),
+          time: iv.time,
+          address: iv.address,
+          zoomLink: iv.zoomLink,
+          notes: iv.notes,
+          status: iv.status,
+        },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    console.log(`Interview: ${iv.seekerEmail} -> ${iv.internshipTitle} [${iv.status}]`);
+  }
+  console.log("");
+
+  // ---- Notifications (insertMany bypasses the save hook that sends emails) ----
+  for (const n of notifications) {
+    const user = usersByEmail[n.userEmail];
+    if (!user) continue;
+    const exists = await Notification.findOne({ user: user._id, message: n.message });
+    if (!exists) {
+      await Notification.insertMany([{
+        user: user._id,
+        message: n.message,
+        type: n.type,
+        read: n.read,
+        link: n.link,
+      }]);
+    }
+  }
+  console.log(`Notifications synced (${notifications.length}).`);
+
+  // ---- Conversations & messages ----
+  for (const c of conversations) {
+    const seeker = usersByEmail[c.seekerEmail];
+    const employer = usersByEmail[c.employerEmail];
+    const internship = internshipsByTitle[c.internshipTitle];
+    if (!seeker || !employer || !internship) continue;
+
+    let conversation = await Conversation.findOne({
+      participants: { $all: [seeker._id, employer._id] },
+      internship: internship._id,
+    });
+
+    const lastText = c.messages[c.messages.length - 1].text;
+    if (!conversation) {
+      conversation = await Conversation.create({
+        participants: [seeker._id, employer._id],
+        internship: internship._id,
+        lastMessage: lastText,
+      });
+    } else {
+      conversation.lastMessage = lastText;
+      conversation.updatedAt = new Date();
+      await conversation.save();
+    }
+
+    const messageCount = await Message.countDocuments({ conversation: conversation._id });
+    if (messageCount === 0) {
+      await Message.insertMany(
+        c.messages.map((m) => {
+          const ts = hoursAgo(m.hoursAgo);
+          return {
+            conversation: conversation._id,
+            sender: m.from === "seeker" ? seeker._id : employer._id,
+            text: m.text,
+            read: true,
+            createdAt: ts,
+            updatedAt: ts,
+          };
+        })
+      );
+    }
+    console.log(`Conversation: ${c.seekerEmail} <-> ${c.employerEmail} (${c.internshipTitle})`);
+  }
+  console.log("");
+
+  // ---- Career Pathway data ----
   await seedCareerPathway();
 
   console.log("Seed complete!");
   console.log("\n--- Test Credentials ---");
-  console.log("Employers:  employer1@test.com / employer2@test.com / employer3@test.com");
-  console.log("Seekers:    seeker1@test.com / seeker2@test.com");
-  console.log("Password:   Test@123 (all accounts)");
+  console.log("Admin:      admin@skills2career.lk / Admin@123");
+  console.log("Employers:  employer1@test.com, employer2@test.com, employer3@test.com (verified)");
+  console.log("            employer4@test.com (pending company verification)");
+  console.log("Seekers:    seeker1@test.com, seeker2@test.com, seeker3@test.com, seeker4@test.com, seeker5@test.com");
+  console.log("Password:   Test@123 (all employer/seeker accounts)");
 
   await mongoose.disconnect();
   process.exit(0);

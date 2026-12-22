@@ -66,7 +66,7 @@ It supports three core user roles: **Seekers (Students)**, **Employers**, and **
 | **Database** | MongoDB & Mongoose | Flexible NoSQL document storage with strict schema validation. |
 | **Real-time** | Socket.io | Bi-directional communication for live chat. |
 | **File Storage**| Cloudinary | Secure cloud hosting for images and PDF resumes. |
-| **Mailing** | Nodemailer | Handling transactional emails (OTPs, password resets). |
+| **Mailing** | Mailjet (`node-mailjet`) | Handling transactional emails (OTPs, password resets, notifications). |
 | **Security** | JWT, bcryptjs | Encrypted passwords and secure stateless authentication. |
 
 ---
@@ -178,9 +178,14 @@ MONGO_URI=mongodb://127.0.0.1:27017/skills2career
 JWT_SECRET=your_super_secret_jwt_key
 JWT_EXPIRE=7d
 
-# Nodemailer / Email Setup (SMTP)
+# Mailjet Email Setup
+MAILJET_API_KEY=your_mailjet_api_key
+MAILJET_API_SECRET=your_mailjet_api_secret
+MAILJET_SENDER_EMAIL=your_verified_sender@example.com
+
+# Legacy Nodemailer / SMTP (optional fallback)
 EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_google_app_password
+EMAIL_APP_PASSWORD=your_google_app_password
 
 # Cloudinary Setup
 CLOUDINARY_CLOUD_NAME=your_cloud_name
@@ -204,7 +209,28 @@ CLOUDINARY_API_SECRET=your_api_secret
 |--------|-------------|
 | `npm run dev` | Start Express server with Nodemon for hot-reloading |
 | `npm start` | Start Node server (Production) |
-| `npm run seed` | Seed database with initial roles/data |
+| `npm run seed` | Seed the database with demo accounts, internships, applications, interviews, chat, notifications and Career Pathway data |
+
+---
+
+## 🧪 Sample Test Accounts
+
+Run `npm run seed` inside `server/` to create/update the demo dataset. Re-running is safe (it upserts existing records).
+
+| Role | Email | Password | Notes |
+|------|-------|----------|-------|
+| Admin | `admin@skills2career.lk` | `Admin@123` | Full admin dashboard |
+| Employer | `employer1@test.com` | `Test@123` | TechNova Solutions (verified) |
+| Employer | `employer2@test.com` | `Test@123` | GreenLeaf Marketing (verified) |
+| Employer | `employer3@test.com` | `Test@123` | BuildRight Engineering (verified) |
+| Employer | `employer4@test.com` | `Test@123` | CloudMint Labs — pending admin verification, has 1 Draft internship |
+| Seeker | `seeker1@test.com` | `Test@123` | Software Development — has Shortlisted/Pending/Rejected/Selected applications, interviews, notifications and chat |
+| Seeker | `seeker2@test.com` | `Test@123` | Design/Marketing — varied application statuses + interview + chat |
+| Seeker | `seeker3@test.com` | `Test@123` | Backend/Data profile |
+| Seeker | `seeker4@test.com` | `Test@123` | QA profile |
+| Seeker | `seeker5@test.com` | `Test@123` | Minimal fresh profile (fewer skills, no education/experience) |
+
+Seeded data includes 4 companies, 13 internships (Active, Closed, Draft), applications in every status (Pending, Shortlisted, Selected, Rejected), 5 interviews (walk-in + Zoom, Scheduled + Completed), notifications for all roles, 2 chat conversations with messages, and 10 institutions with 40 courses for the Career Pathway tool.
 
 ---
 
