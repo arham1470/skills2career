@@ -26,7 +26,7 @@ const makeCourse = (overrides) => ({
 const stubCourseFind = (courses, suggestions = []) => {
   const original = Course.find;
   Course.find = (query) => {
-    const isSuggestionQuery = Boolean(query && query.$or);
+    const isSuggestionQuery = Boolean(query && (query.$or || query.awardLevel));
     const list = isSuggestionQuery ? suggestions : courses;
     const chain = {
       populate() {
@@ -225,7 +225,7 @@ test("missing currentQualification returns 400", async () => {
   assert.equal(res.body.success, false);
 });
 
-test("suggestions are returned from O/L-entry courses when no direct match exists", async () => {
+test("suggestions are returned from eligible relevant courses when no direct match exists", async () => {
   const suggestion = makeCourse({
     name: "Foundation in IT",
     awardLevel: "Foundation",
@@ -235,8 +235,9 @@ test("suggestions are returned from O/L-entry courses when no direct match exist
   const restore = stubCourseFind([], [suggestion]);
   try {
     const res = await callMatch({
-      currentQualification: "Bachelor",
-      fieldOfStudy: "IT / Computing",
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
     });
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.count, 0);
@@ -1534,13 +1535,13 @@ test("controller distinguishes explicit open entry from missing requirements", a
 
 test("fallback suggestions exclude courses with missing requirements", async () => {
   const missingSuggestion = makeCourse({
-    name: "Unconfigured Foundation",
-    awardLevel: "Foundation",
+    name: "Unconfigured Master's",
+    awardLevel: "Master",
     entryRequirements: {},
   });
   const openSuggestion = makeCourse({
-    name: "Open Foundation",
-    awardLevel: "Foundation",
+    name: "Open Master's",
+    awardLevel: "Master",
     entryRequirements: { openEntry: true },
   });
 
@@ -1553,7 +1554,7 @@ test("fallback suggestions exclude courses with missing requirements", async () 
     assert.equal(res.body.count, 0);
     assert.deepEqual(
       res.body.suggestions.map((c) => c.name),
-      ["Open Foundation"]
+      ["Open Master's"]
     );
   } finally {
     restore();
@@ -1998,6 +1999,178 @@ test("O/L nextStep includes eligible Foundation, Certificate and Diploma courses
     );
     const hnd = res.body.allLevels.find((c) => c.name === "HND");
     assert.equal(hnd.eligibilityStatus, OUTCOMES.NOT_ELIGIBLE);
+  } finally {
+    restore();
+  }
+});
+
+test("Bachelor fallback suggestions exclude unrelated lower-level courses and include relevant postgraduate pathways", async () => {
+  const suggestionsPool = [
+    makeCourse({
+      name: "Foundation in IT",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Diploma in IT",
+      awardLevel: "Diploma",
+      entryRequirements: { olPasses: 6 },
+    }),
+    makeCourse({
+      name: "HND in Computing",
+      awardLevel: "HND",
+      entryRequirements: { alStream: "Any", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "Postgraduate Diploma in IT",
+      awardLevel: "Postgraduate Diploma",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+    makeCourse({
+      name: "MSc in Information Technology",
+      awardLevel: "Master",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+    makeCourse({
+      name: "PhD in Computing",
+      awardLevel: "PhD",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+  ];
+
+  const restore = stubCourseFind([], suggestionsPool);
+  try {
+    const res = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 3.2,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(res.body.count, 0);
+    assert.deepEqual(
+      res.body.suggestions.map((c) => c.name).sort(),
+      [
+        "MSc in Information Technology",
+        "PhD in Computing",
+        "Postgraduate Diploma in IT",
+      ]
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("Bachelor fallback returns no suggestions when only unrelated lower-level courses exist", async () => {
+  const suggestionsPool = [
+    makeCourse({
+      name: "Foundation in IT",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Certificate in IT",
+      awardLevel: "Certificate",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Diploma in Business",
+      awardLevel: "Diploma",
+      entryRequirements: { olPasses: 6 },
+    }),
+  ];
+
+  const restore = stubCourseFind([], suggestionsPool);
+  try {
+    const res = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 2.5,
+      fieldOfStudy: "Business / Management",
+    });
+    assert.equal(res.body.count, 0);
+    assert.equal(res.body.suggestions.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("A/L fallback suggestions exclude Foundation and Certificate lower-level courses", async () => {
+  const suggestionsPool = [
+    makeCourse({
+      name: "Foundation in IT",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Certificate in IT",
+      awardLevel: "Certificate",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Diploma in IT",
+      awardLevel: "Diploma",
+      entryRequirements: { olPasses: 6 },
+    }),
+    makeCourse({
+      name: "HND in Computing",
+      awardLevel: "HND",
+      entryRequirements: { alStream: "Any", alPasses: 2 },
+    }),
+  ];
+
+  const restore = stubCourseFind([], suggestionsPool);
+  try {
+    const res = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Any",
+      alPasses: 2,
+    });
+    assert.equal(res.body.count, 0);
+    assert.deepEqual(
+      res.body.suggestions.map((c) => c.name).sort(),
+      ["Diploma in IT", "HND in Computing"]
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("postgraduate award levels are supported as eligible next-step pathways", async () => {
+  const courses = [
+    makeCourse({
+      name: "Postgraduate Diploma in IT",
+      awardLevel: "Postgraduate Diploma",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+    makeCourse({
+      name: "Master of Information Technology",
+      awardLevel: "Master",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+    makeCourse({
+      name: "PhD in Computer Science",
+      awardLevel: "PhD",
+      entryRequirements: { qualificationTypes: ["Bachelor"], acceptedFields: ["Any"] },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const res = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 3.2,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(res.body.count, 3);
+    assert.deepEqual(
+      res.body.nextStep.map((c) => c.name).sort(),
+      [
+        "Master of Information Technology",
+        "PhD in Computer Science",
+        "Postgraduate Diploma in IT",
+      ]
+    );
+    assert.ok(
+      res.body.allLevels.every((c) => c.eligibilityStatus === OUTCOMES.ELIGIBLE)
+    );
   } finally {
     restore();
   }

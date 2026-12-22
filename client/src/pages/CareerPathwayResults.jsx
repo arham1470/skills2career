@@ -42,8 +42,8 @@ const CareerPathwayResults = () => {
   const levelRank = {
     "O/L": 0,
     "A/L": 1,
-    "Foundation": 1,
-    "Certificate": 1,
+    "Foundation": 0.5,
+    "Certificate": 0.5,
     "Diploma": 2,
     "HND": 3,
     "Bachelor": 4,
@@ -348,12 +348,14 @@ const CareerPathwayResults = () => {
               <div className="w-20 h-20 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-gray-100 shadow-sm">
                 <SearchX className="w-10 h-10 text-gray-400" />
               </div>
-              <h2 className="text-2xl font-extrabold text-gray-900 mb-2">No direct matches found</h2>
+              <h2 className="text-2xl font-extrabold text-gray-900 mb-2">No suitable courses found</h2>
               <p className="text-gray-500 text-base max-w-md mx-auto mb-2 font-medium">
-                We could not find any courses perfectly matching your {formData.currentQualification || "current"} qualification right now.
+                {formData.currentQualification === "Bachelor"
+                  ? "We could not find any suitable postgraduate or alternative courses for your Bachelor's qualification right now."
+                  : `We could not find any suitable courses matching your ${formData.currentQualification || "current"} qualification right now.`}
               </p>
               <p className="text-sm text-gray-400 max-w-md mx-auto mb-8 font-medium">
-                Try adjusting your GPA, qualification name, or field. New courses are added regularly.
+                Try adjusting your qualification details, or check back later as new courses are added regularly.
               </p>
               <button 
                 onClick={() => navigate("/career-pathway")} 

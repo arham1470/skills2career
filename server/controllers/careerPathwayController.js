@@ -691,8 +691,8 @@ exports.matchCourses = async (req, res) => {
     const missingRequirementsCourses = [];
     // Used only to order results and identify next-step award levels for display.
     const levelOrder = {
-      "Foundation": 1,
-      "Certificate": 1,
+      "Foundation": 0.5,
+      "Certificate": 0.5,
       "Diploma": 2,
       "HND": 3,
       "Bachelor": 4,
@@ -710,6 +710,11 @@ exports.matchCourses = async (req, res) => {
     const currentRank = userLevelOrder[currentQualification] ?? 0;
     const isNextStepAward = (awardLevel) =>
       (levelOrder[awardLevel] ?? 0) > currentRank;
+    const isRelevantFallbackAward = (awardLevel) =>
+      (levelOrder[awardLevel] ?? 0) >= currentRank;
+    const relevantAwardLevels = Object.entries(levelOrder)
+      .filter(([, rank]) => rank >= currentRank)
+      .map(([level]) => level);
 
     for (const course of courses) {
       // Eligibility is decided solely by the course's actual entry requirements.
@@ -774,18 +779,16 @@ exports.matchCourses = async (req, res) => {
     if (matchedCourses.length === 0) {
       const candidates = await Course.find({
         isActive: true,
-        $or: [
-          { "entryRequirements.olPasses": { $ne: null } },
-          { "entryRequirements.olMandatorySubjects.0": { $exists: true } },
-        ],
+        awardLevel: { $in: relevantAwardLevels },
       })
         .populate("institution", "name location image")
         .sort({ awardLevel: 1 });
 
-      // Suggestions must satisfy the same eligibility rules as direct matches
+      // Suggestions must be at a relevant level and satisfy eligibility rules
       suggestions = candidates
         .filter(
           (course) =>
+            isRelevantFallbackAward(course.awardLevel) &&
             evaluateCourseRequirements(course, student).outcome === OUTCOMES.ELIGIBLE
         )
         .slice(0, 6);
