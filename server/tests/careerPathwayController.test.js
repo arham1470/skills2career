@@ -2699,3 +2699,71 @@ test("Sri Lankan A/L and O/L subject aliases normalize consistently", () => {
     OUTCOMES.ELIGIBLE
   );
 });
+
+test("matchCourses rejects invalid currentQualification and strips cross-type fields", async () => {
+  const invalidQual = await callMatch({ currentQualification: "InvalidLevel" });
+  assert.equal(invalidQual.statusCode, 400);
+  assert.equal(invalidQual.body.success, false);
+  assert.ok(invalidQual.body.message.includes("Invalid current qualification"));
+
+  const bachelorCourse = makeCourse({
+    name: "BSc in IT",
+    awardLevel: "Bachelor",
+    entryRequirements: { gpa: 2.0, acceptedFields: ["Any"] },
+  });
+  const alCourse = makeCourse({
+    name: "HND in Computing",
+    awardLevel: "HND",
+    entryRequirements: { alStream: "Science", alPasses: 2 },
+  });
+
+  const restore = stubCourseFind([bachelorCourse, alCourse]);
+  try {
+    const alWithGpa = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 1,
+      gpa: 2.0,
+      fieldOfStudy: "Any",
+    });
+    assert.equal(alWithGpa.statusCode, 200);
+    assert.equal(alWithGpa.body.count, 0);
+
+    const olWithAL = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      alStream: "Science",
+      alPasses: 3,
+    });
+    assert.equal(olWithAL.statusCode, 200);
+    assert.equal(olWithAL.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("Course schema rejects contradictory openEntry with structured requirements", () => {
+  const contradictory = new Course({
+    name: "Contradictory Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Certificate",
+    entryRequirements: {
+      openEntry: true,
+      olPasses: 9,
+    },
+  });
+
+  const error = contradictory.validateSync();
+  assert.ok(error);
+  assert.ok(error.errors.entryRequirements);
+
+  const validOpen = new Course({
+    name: "Valid Open Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Certificate",
+    entryRequirements: {
+      openEntry: true,
+    },
+  });
+  assert.equal(validOpen.validateSync(), undefined);
+});

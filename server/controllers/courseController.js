@@ -68,6 +68,12 @@ exports.createCourse = async (req, res) => {
       return res.status(404).json({ success: false, message: "Institution not found" });
     }
 
+    const reqValidationError =
+      Course.validateEntryRequirementsConfig?.(entryRequirements);
+    if (reqValidationError) {
+      return res.status(400).json({ success: false, message: reqValidationError });
+    }
+
     const course = await Course.create({
       name,
       institution,
@@ -97,6 +103,13 @@ exports.createCourse = async (req, res) => {
 
 exports.updateCourse = async (req, res) => {
   try {
+    const reqValidationError = Course.validateEntryRequirementsConfig?.(
+      req.body?.entryRequirements
+    );
+    if (reqValidationError) {
+      return res.status(400).json({ success: false, message: reqValidationError });
+    }
+
     const course = await Course.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,

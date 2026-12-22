@@ -21,6 +21,55 @@ const QUALIFICATION_RANK = {
 };
 
 const HIGHER_ED_QUALIFICATIONS = new Set(["Diploma", "HND", "Bachelor"]);
+const VALID_STUDENT_QUALIFICATIONS = Object.keys(QUALIFICATION_RANK);
+
+function validateStudentInput(body = {}) {
+  const { currentQualification } = body;
+
+  if (!currentQualification) {
+    return "Current qualification is required";
+  }
+  if (!VALID_STUDENT_QUALIFICATIONS.includes(currentQualification)) {
+    return `Invalid current qualification. Must be one of: ${VALID_STUDENT_QUALIFICATIONS.join(", ")}`;
+  }
+
+  return null;
+}
+
+function sanitizeStudentProfile(body = {}) {
+  const {
+    currentQualification,
+    olPasses,
+    olMandatorySubjects,
+    alStream,
+    alPasses,
+    alSubjects,
+    gpa,
+    fieldOfStudy,
+    qualificationName,
+    awardingBody,
+    credits,
+    qualificationLevel,
+  } = body;
+
+  const isHigherEd = HIGHER_ED_QUALIFICATIONS.has(currentQualification);
+  const isALOrHigher = currentQualification !== "O/L";
+
+  return {
+    currentQualification,
+    olPasses,
+    olMandatorySubjects,
+    alStream: isALOrHigher ? alStream : undefined,
+    alPasses: isALOrHigher ? alPasses : undefined,
+    alSubjects: isALOrHigher ? alSubjects : undefined,
+    gpa: isHigherEd ? gpa : undefined,
+    fieldOfStudy,
+    qualificationName,
+    awardingBody,
+    credits: isHigherEd ? credits : undefined,
+    qualificationLevel: isHigherEd ? qualificationLevel : undefined,
+  };
+}
 
 function mergeOutcome(current, next) {
   if (current === OUTCOMES.NOT_ELIGIBLE || next === OUTCOMES.NOT_ELIGIBLE) {
@@ -859,27 +908,15 @@ exports.matchCourses = async (req, res) => {
       qualificationLevel,
     } = req.body;
 
-    if (!currentQualification) {
-      return res.status(400).json({ success: false, message: "Current qualification is required" });
+    const validationError = validateStudentInput(req.body);
+    if (validationError) {
+      return res.status(400).json({ success: false, message: validationError });
     }
 
     // Query ALL active courses — we filter by eligibility, not by level
     const courses = await Course.find({ isActive: true }).populate("institution", "name location image ugcRecognized tvecRegistered recognitionSource");
 
-    const student = {
-      currentQualification,
-      olPasses,
-      olMandatorySubjects,
-      alStream,
-      alPasses,
-      alSubjects,
-      gpa,
-      fieldOfStudy,
-      qualificationName,
-      awardingBody,
-      credits,
-      qualificationLevel,
-    };
+    const student = sanitizeStudentProfile(req.body);
 
     const matchedCourses = [];
     const nextStepCourses = [];

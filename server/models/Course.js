@@ -158,6 +158,44 @@ const entryRequirementsSchema = new mongoose.Schema(
   { _id: false }
 );
 
+function hasContradictoryOpenEntry(er = {}) {
+  if (er.openEntry !== true) return false;
+  const acceptedFields = Array.isArray(er.acceptedFields)
+    ? er.acceptedFields.filter((f) => f && f !== "Any")
+    : [];
+
+  return Boolean(
+    (Array.isArray(er.qualificationTypes) && er.qualificationTypes.length > 0) ||
+      er.minimumQualification ||
+      er.acceptHigherQualifications === true ||
+      (Array.isArray(er.qualificationNames) && er.qualificationNames.length > 0) ||
+      (Array.isArray(er.acceptedAwardingBodies) &&
+        er.acceptedAwardingBodies.length > 0) ||
+      er.olPasses != null ||
+      (Array.isArray(er.olMandatorySubjects) && er.olMandatorySubjects.length > 0) ||
+      er.alStream ||
+      er.alPasses != null ||
+      (Array.isArray(er.alMandatorySubjects) && er.alMandatorySubjects.length > 0) ||
+      (Array.isArray(er.alSubjectCombinations) &&
+        er.alSubjectCombinations.length > 0) ||
+      er.gpa != null ||
+      er.minCredits != null ||
+      (Array.isArray(er.acceptedQualificationLevels) &&
+        er.acceptedQualificationLevels.length > 0) ||
+      acceptedFields.length > 0 ||
+      (er.requiredField && er.requiredField !== "Any") ||
+      (typeof er.otherRequirements === "string" && er.otherRequirements.trim().length > 0)
+  );
+}
+
+function validateEntryRequirementsConfig(er = {}) {
+  if (!er || typeof er !== "object") return null;
+  if (hasContradictoryOpenEntry(er)) {
+    return "Open entry courses cannot also configure admission requirements";
+  }
+  return null;
+}
+
 const courseSchema = new mongoose.Schema(
   {
     name: {
@@ -180,6 +218,14 @@ const courseSchema = new mongoose.Schema(
     entryRequirements: {
       type: entryRequirementsSchema,
       default: () => ({}),
+      validate: {
+        validator(value) {
+          return !validateEntryRequirementsConfig(value);
+        },
+        message(props) {
+          return validateEntryRequirementsConfig(props.value);
+        },
+      },
     },
     description: {
       type: String,
@@ -263,5 +309,6 @@ Course.AL_STREAMS = AL_STREAMS;
 Course.FIELDS_OF_STUDY = FIELDS_OF_STUDY;
 Course.MEDIUM_OF_INSTRUCTION = MEDIUM_OF_INSTRUCTION;
 Course.STUDY_MODES = STUDY_MODES;
+Course.validateEntryRequirementsConfig = validateEntryRequirementsConfig;
 
 module.exports = Course;
