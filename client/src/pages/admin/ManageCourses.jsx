@@ -228,7 +228,12 @@ const ManageCourses = () => {
         minCredits: er.minCredits?.toString() || "",
         acceptedQualificationLevels: er.acceptedQualificationLevels || [],
         acceptsAnyField: Boolean(er.acceptsAnyField),
-        acceptedFields: er.acceptedFields || ["Any"],
+        acceptedFields: (() => {
+          const raw = Array.isArray(er.acceptedFields) ? er.acceptedFields.filter(Boolean) : [];
+          if (er.acceptsAnyField === true) return ["Any"];
+          const specific = raw.filter((f) => f !== "Any");
+          return specific.length > 0 ? specific : ["Any"];
+        })(),
         requiredField: er.requiredField || "Any",
         otherRequirements: er.otherRequirements || "",
       },
@@ -290,26 +295,48 @@ const ManageCourses = () => {
         description: form.description,
         duration: form.duration,
         entryType: form.entryType,
-        entryRequirements: {
-          ...er,
-          openEntry: Boolean(er.openEntry),
-          qualificationTypes: er.qualificationTypes || [],
-          minimumQualification: er.minimumQualification || null,
-          acceptHigherQualifications: Boolean(er.acceptHigherQualifications),
-          qualificationNames: er.qualificationNames || [],
-          acceptedAwardingBodies: er.acceptedAwardingBodies || [],
-          olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
-          alStream: er.alStream || null,
-          alPasses: er.alPasses !== "" ? parseInt(er.alPasses) : null,
-          alMandatorySubjects: er.alMandatorySubjects || [],
-          alSubjectCombinations: er.alSubjectCombinations || [],
-          gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
-          minCredits: er.minCredits !== "" ? parseFloat(er.minCredits) : null,
-          acceptedQualificationLevels: er.acceptedQualificationLevels || [],
-          acceptsAnyField: Boolean(er.acceptsAnyField),
-          acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
-          requiredField: er.requiredField || "Any",
-        },
+        entryRequirements: er.openEntry
+          ? {
+              openEntry: true,
+              qualificationTypes: [],
+              minimumQualification: null,
+              acceptHigherQualifications: false,
+              qualificationNames: [],
+              acceptedAwardingBodies: [],
+              olPasses: null,
+              olMandatorySubjects: [],
+              alStream: null,
+              alPasses: null,
+              alMandatorySubjects: [],
+              alSubjectCombinations: [],
+              gpa: null,
+              minCredits: null,
+              acceptedQualificationLevels: [],
+              acceptsAnyField: false,
+              acceptedFields: ["Any"],
+              requiredField: "Any",
+              otherRequirements: "",
+            }
+          : {
+              ...er,
+              openEntry: false,
+              qualificationTypes: er.qualificationTypes || [],
+              minimumQualification: er.minimumQualification || null,
+              acceptHigherQualifications: Boolean(er.acceptHigherQualifications),
+              qualificationNames: er.qualificationNames || [],
+              acceptedAwardingBodies: er.acceptedAwardingBodies || [],
+              olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
+              alStream: er.alStream || null,
+              alPasses: er.alPasses !== "" ? parseInt(er.alPasses) : null,
+              alMandatorySubjects: er.alMandatorySubjects || [],
+              alSubjectCombinations: er.alSubjectCombinations || [],
+              gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
+              minCredits: er.minCredits !== "" ? parseFloat(er.minCredits) : null,
+              acceptedQualificationLevels: er.acceptedQualificationLevels || [],
+              acceptsAnyField: Boolean(er.acceptsAnyField),
+              acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
+              requiredField: er.requiredField || "Any",
+            },
         ugcRecognized:
           form.ugcRecognized === "" ? null : form.ugcRecognized === "true",
         tvecRegistered:
@@ -686,6 +713,12 @@ const ManageCourses = () => {
                       </span>
                     </span>
                   </label>
+                  {form.entryRequirements.openEntry ? (
+                    <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+                      Open entry is enabled — all other admission requirements are cleared when saved.
+                    </div>
+                  ) : (
+                    <>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Types</label>
                     <div className="flex flex-wrap gap-1.5">
@@ -794,6 +827,7 @@ const ManageCourses = () => {
                   )}
 
                   {(form.entryRequirements.qualificationTypes.includes("A/L") ||
+                    form.entryRequirements.minimumQualification === "A/L" ||
                     form.entryRequirements.alStream ||
                     form.entryRequirements.alPasses !== "" ||
                     form.entryRequirements.alMandatorySubjects.length > 0 ||
@@ -878,7 +912,15 @@ const ManageCourses = () => {
                   )}
 
                   {(["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(form.awardLevel) ||
-                    form.entryRequirements.qualificationTypes.some((q) => ["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(q))) && (
+                    form.entryRequirements.qualificationTypes.some((q) => ["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(q)) ||
+                    ["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(form.entryRequirements.minimumQualification) ||
+                    form.entryRequirements.gpa !== "" ||
+                    form.entryRequirements.minCredits !== "" ||
+                    form.entryRequirements.acceptedAwardingBodies.length > 0 ||
+                    form.entryRequirements.acceptedQualificationLevels.length > 0 ||
+                    form.entryRequirements.qualificationNames.length > 0 ||
+                    form.entryRequirements.acceptedFields.some((f) => f && f !== "Any") ||
+                    (form.entryRequirements.requiredField && form.entryRequirements.requiredField !== "Any")) && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min GPA Required</label>
@@ -982,7 +1024,7 @@ const ManageCourses = () => {
                             </button>
                           ))}
                         </div>
-                        <p className="text-[10px] text-gray-400 mt-1">Which prior fields are accepted. Include "Any" for open access.</p>
+                        <p className="text-[10px] text-gray-400 mt-1">Select specific fields, or select "Any" for open field access.</p>
                       </div>
                       <div className="md:col-span-2">
                         <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Names (Optional)</label>
@@ -1031,6 +1073,8 @@ const ManageCourses = () => {
                       placeholder="Any additional requirements"
                     />
                   </div>
+                    </>
+                  )}
                 </div>
               </div>
 
