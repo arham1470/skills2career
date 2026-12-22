@@ -155,7 +155,17 @@ const CareerPathway = () => {
       }
 
       const res = await api.post("/career-pathway/match", payload);
-      navigate("/career-pathway/results", { state: { results: res.data.courses, suggestions: res.data.suggestions, formData } });
+      navigate("/career-pathway/results", {
+        state: {
+          results: res.data.courses,
+          nextStep: res.data.nextStep,
+          allLevels: res.data.allLevels,
+          needsInformation: res.data.needsInformation,
+          missingRequirements: res.data.missingRequirements,
+          suggestions: res.data.suggestions,
+          formData,
+        },
+      });
     } catch (error) {
       console.error("Failed to match courses:", error);
     } finally {

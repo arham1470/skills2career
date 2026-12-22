@@ -1832,3 +1832,173 @@ test("new qualification fields count as configured requirements", () => {
     REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
   );
 });
+
+test("nextStep contains eligible higher-level courses while allLevels includes every course with status", async () => {
+  const courses = [
+    makeCourse({
+      name: "Foundation Eligible",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "HND Eligible",
+      awardLevel: "HND",
+      entryRequirements: { alStream: "Any", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "Bachelor Eligible",
+      awardLevel: "Bachelor",
+      entryRequirements: {
+        qualificationTypes: ["A/L"],
+        alPasses: 2,
+        acceptedFields: ["Any"],
+      },
+    }),
+    makeCourse({
+      name: "Bachelor Needs Info",
+      awardLevel: "Bachelor",
+      entryRequirements: { gpa: 3.0, acceptedFields: ["IT / Computing"] },
+    }),
+    makeCourse({
+      name: "Diploma Not Eligible",
+      awardLevel: "Diploma",
+      entryRequirements: { alStream: "Commerce", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "Certificate Missing Requirements",
+      awardLevel: "Certificate",
+      entryRequirements: {},
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const res = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Science",
+      alPasses: 2,
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(
+      res.body.courses.map((c) => c.name),
+      ["Bachelor Eligible", "HND Eligible", "Foundation Eligible"]
+    );
+    assert.deepEqual(
+      res.body.nextStep.map((c) => c.name),
+      ["Bachelor Eligible", "HND Eligible"]
+    );
+    assert.equal(res.body.allLevels.length, 6);
+
+    const statusByName = Object.fromEntries(
+      res.body.allLevels.map((c) => [c.name, c.eligibilityStatus])
+    );
+    assert.equal(statusByName["Bachelor Eligible"], OUTCOMES.ELIGIBLE);
+    assert.equal(statusByName["HND Eligible"], OUTCOMES.ELIGIBLE);
+    assert.equal(statusByName["Foundation Eligible"], OUTCOMES.ELIGIBLE);
+    assert.equal(statusByName["Bachelor Needs Info"], OUTCOMES.NEEDS_INFORMATION);
+    assert.equal(statusByName["Diploma Not Eligible"], OUTCOMES.NOT_ELIGIBLE);
+    assert.equal(
+      statusByName["Certificate Missing Requirements"],
+      OUTCOMES.NOT_ELIGIBLE
+    );
+
+    const missing = res.body.allLevels.find(
+      (c) => c.name === "Certificate Missing Requirements"
+    );
+    assert.equal(
+      missing.requirementsStatus,
+      REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+    );
+
+    assert.equal(res.body.needsInformation.length, 1);
+    assert.equal(res.body.missingRequirements.length, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("nextStep and allLevels differ for same-level or lower-level eligible courses", async () => {
+  const courses = [
+    makeCourse({
+      name: "HND for Bachelor Holders",
+      awardLevel: "HND",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        acceptedFields: ["Any"],
+      },
+    }),
+    makeCourse({
+      name: "Master's Programme",
+      awardLevel: "Master",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        acceptedFields: ["Any"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const res = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 3.0,
+      fieldOfStudy: "IT / Computing",
+    });
+
+    assert.equal(res.body.courses.length, 2);
+    assert.deepEqual(
+      res.body.nextStep.map((c) => c.name),
+      ["Master's Programme"]
+    );
+    assert.equal(res.body.allLevels.length, 2);
+    assert.ok(
+      res.body.allLevels.every((c) => c.eligibilityStatus === OUTCOMES.ELIGIBLE)
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("O/L nextStep includes eligible Foundation, Certificate and Diploma courses", async () => {
+  const courses = [
+    makeCourse({
+      name: "Foundation",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Certificate",
+      awardLevel: "Certificate",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Diploma",
+      awardLevel: "Diploma",
+      entryRequirements: { olPasses: 6 },
+    }),
+    makeCourse({
+      name: "HND",
+      awardLevel: "HND",
+      entryRequirements: { alStream: "Any", alPasses: 2 },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const res = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
+    });
+
+    assert.deepEqual(
+      res.body.nextStep.map((c) => c.name).sort(),
+      ["Certificate", "Diploma", "Foundation"]
+    );
+    const hnd = res.body.allLevels.find((c) => c.name === "HND");
+    assert.equal(hnd.eligibilityStatus, OUTCOMES.NOT_ELIGIBLE);
+  } finally {
+    restore();
+  }
+});

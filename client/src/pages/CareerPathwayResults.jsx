@@ -6,7 +6,13 @@ import Button from "../components/ui/Button";
 const CareerPathwayResults = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { results = [], suggestions = [], formData = {} } = location.state || {};
+  const {
+    results = [],
+    nextStep,
+    allLevels,
+    suggestions = [],
+    formData = {},
+  } = location.state || {};
   const [showAllLevels, setShowAllLevels] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(null);
 
@@ -47,10 +53,15 @@ const CareerPathwayResults = () => {
   };
   const currentRank = levelRank[currentLevel] ?? -1;
 
-  // Filter results: by default only show courses at a HIGHER level
-  const filteredResults = showAllLevels
-    ? results
+  // Backend supplies both views; keep local fallback for older cached state.
+  const nextStepResults = Array.isArray(nextStep)
+    ? nextStep
     : results.filter((c) => (levelRank[c.awardLevel] ?? -1) > currentRank);
+  const allLevelsResults = Array.isArray(allLevels) ? allLevels : results;
+
+  // NEXT STEP shows eligible higher-level opportunities.
+  // ALL LEVELS shows every relevant course with its eligibility status.
+  const filteredResults = showAllLevels ? allLevelsResults : nextStepResults;
 
   // Group results by award level for cleaner display
   const groupedResults = filteredResults.reduce((acc, course) => {
@@ -73,6 +84,25 @@ const CareerPathwayResults = () => {
   const sortedLevels = Object.keys(groupedResults).sort(
     (a, b) => (levelOrder.indexOf(b) - levelOrder.indexOf(a))
   );
+
+  const getEligibilityBadge = (status) => {
+    if (status === "NEEDS_INFORMATION") {
+      return {
+        label: "Needs information",
+        className: "bg-amber-50 text-amber-800 border-amber-200",
+      };
+    }
+    if (status === "NOT_ELIGIBLE") {
+      return {
+        label: "Not eligible",
+        className: "bg-red-50 text-red-700 border-red-200",
+      };
+    }
+    return {
+      label: "Eligible",
+      className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    };
+  };
 
   if (!location.state) {
     return (
@@ -118,7 +148,9 @@ const CareerPathwayResults = () => {
               </h1>
               <p className="text-base text-primary-100 max-w-2xl font-medium">
                 {filteredResults.length > 0
-                  ? `Found ${filteredResults.length} next-step course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
+                  ? showAllLevels
+                    ? `Showing ${filteredResults.length} course${filteredResults.length !== 1 ? "s" : ""} across available award levels for ${formData.currentQualification || "your"} holders.`
+                    : `Found ${filteredResults.length} eligible next-step course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
                   : "Here are courses you can explore based on your background."}
               </p>
             </div>
@@ -129,14 +161,14 @@ const CareerPathwayResults = () => {
       <div className="relative z-20 max-w-6xl mx-auto px-4 -mt-8 pb-24 space-y-8">
         
         {/* Filter Toggle (iOS Pill Style) */}
-        {results.length > 0 && (
+        {(results.length > 0 || allLevelsResults.length > 0) && (
           <div className="flex flex-col sm:flex-row items-center justify-between bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-4 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center gap-3 px-2">
               <div className="p-2 bg-primary-100 rounded-lg text-primary-600">
                 <Filter className="w-4 h-4" />
               </div>
               <span className="text-sm font-bold text-gray-700">
-                Showing {showAllLevels ? "all levels you qualify for" : "your next step only"}
+                Showing {showAllLevels ? "all relevant courses with eligibility status" : "eligible next-step courses only"}
               </span>
             </div>
             
@@ -240,6 +272,27 @@ const CareerPathwayResults = () => {
                           {course.name}
                         </h3>
 
+                        {showAllLevels && (
+                          <div className="mb-3 space-y-1.5">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ${getEligibilityBadge(course.eligibilityStatus).className}`}
+                            >
+                              {getEligibilityBadge(course.eligibilityStatus).label}
+                            </span>
+                            {course.eligibilityStatus === "NEEDS_INFORMATION" &&
+                              course.missingInformation?.length > 0 && (
+                                <p className="text-xs font-medium text-amber-700">
+                                  Missing: {course.missingInformation.join(", ")}
+                                </p>
+                              )}
+                            {course.requirementsStatus === "REQUIREMENTS_MISSING" && (
+                              <p className="text-xs font-medium text-red-600">
+                                Admission requirements are not configured.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {/* Skills */}
                         <p className="text-sm text-gray-600 mb-4 line-clamp-2 leading-relaxed">
                           <span className="font-bold text-gray-900">Skills:</span>{" "}
@@ -289,7 +342,7 @@ const CareerPathwayResults = () => {
         )}
 
         {/* No matches at all */}
-        {results.length === 0 && (
+        {results.length === 0 && filteredResults.length === 0 && (
           <div className="space-y-8 relative z-10">
             <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-12 text-center animate-in fade-in zoom-in-95 duration-500">
               <div className="w-20 h-20 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-gray-100 shadow-sm">
@@ -424,6 +477,13 @@ const CareerPathwayResults = () => {
                 <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary-100 text-primary-800 border border-primary-200">
                   {selectedCourse.awardLevel}
                 </span>
+                {selectedCourse.eligibilityStatus && (
+                  <span
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${getEligibilityBadge(selectedCourse.eligibilityStatus).className}`}
+                  >
+                    {getEligibilityBadge(selectedCourse.eligibilityStatus).label}
+                  </span>
+                )}
                 {selectedCourse.entryType && selectedCourse.entryType !== "Normal Entry" && (
                   <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
                     {selectedCourse.entryType}
@@ -458,6 +518,17 @@ const CareerPathwayResults = () => {
                     <ListChecks className="w-5 h-5 text-primary-600" /> Entry Requirements
                   </h3>
                   <div className="bg-slate-50 rounded-2xl border border-gray-100 p-5 space-y-3">
+                    {selectedCourse.missingInformation?.length > 0 && (
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 font-medium">
+                        <strong>Information needed:</strong>{" "}
+                        {selectedCourse.missingInformation.join(", ")}
+                      </div>
+                    )}
+                    {selectedCourse.missingRequirements?.length > 0 && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700 font-medium">
+                        {selectedCourse.missingRequirements.join(", ")}
+                      </div>
+                    )}
                     {selectedCourse.entryRequirements?.openEntry && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />

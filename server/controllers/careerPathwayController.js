@@ -685,9 +685,11 @@ exports.matchCourses = async (req, res) => {
     };
 
     const matchedCourses = [];
+    const nextStepCourses = [];
+    const allLevelsCourses = [];
     const needsInformationCourses = [];
     const missingRequirementsCourses = [];
-    // Used only to order results for display — not for eligibility decisions.
+    // Used only to order results and identify next-step award levels for display.
     const levelOrder = {
       "Foundation": 1,
       "Certificate": 1,
@@ -698,33 +700,59 @@ exports.matchCourses = async (req, res) => {
       "Master": 5,
       "PhD": 6,
     };
+    const userLevelOrder = {
+      "O/L": 0,
+      "A/L": 1,
+      "Diploma": 2,
+      "HND": 3,
+      "Bachelor": 4,
+    };
+    const currentRank = userLevelOrder[currentQualification] ?? 0;
+    const isNextStepAward = (awardLevel) =>
+      (levelOrder[awardLevel] ?? 0) > currentRank;
 
     for (const course of courses) {
       // Eligibility is decided solely by the course's actual entry requirements.
       const evaluation = evaluateCourseRequirements(course, student);
+      const courseData = course.toObject();
 
       if (evaluation.outcome === OUTCOMES.ELIGIBLE) {
-        matchedCourses.push({
-          ...course.toObject(),
+        const eligibleCourse = {
+          ...courseData,
           eligibilityStatus: OUTCOMES.ELIGIBLE,
           requirementsStatus: evaluation.requirementsStatus,
           matchedBecause: evaluation.reasons,
-        });
+        };
+        matchedCourses.push(eligibleCourse);
+        allLevelsCourses.push(eligibleCourse);
+        if (isNextStepAward(course.awardLevel)) {
+          nextStepCourses.push(eligibleCourse);
+        }
       } else if (evaluation.outcome === OUTCOMES.NEEDS_INFORMATION) {
-        needsInformationCourses.push({
-          ...course.toObject(),
+        const needsInfoCourse = {
+          ...courseData,
           eligibilityStatus: OUTCOMES.NEEDS_INFORMATION,
           requirementsStatus: evaluation.requirementsStatus,
           missingInformation: evaluation.missingInformation,
-        });
+        };
+        needsInformationCourses.push(needsInfoCourse);
+        allLevelsCourses.push(needsInfoCourse);
       } else if (
         evaluation.requirementsStatus === REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
       ) {
-        missingRequirementsCourses.push({
-          ...course.toObject(),
+        const missingCourse = {
+          ...courseData,
           eligibilityStatus: OUTCOMES.NOT_ELIGIBLE,
           requirementsStatus: REQUIREMENTS_STATUS.REQUIREMENTS_MISSING,
           missingRequirements: evaluation.missingRequirements,
+        };
+        missingRequirementsCourses.push(missingCourse);
+        allLevelsCourses.push(missingCourse);
+      } else {
+        allLevelsCourses.push({
+          ...courseData,
+          eligibilityStatus: OUTCOMES.NOT_ELIGIBLE,
+          requirementsStatus: evaluation.requirementsStatus,
         });
       }
     }
@@ -736,6 +764,8 @@ exports.matchCourses = async (req, res) => {
 
     // Sort results: higher-level courses first, then by name
     matchedCourses.sort(sortCourses);
+    nextStepCourses.sort(sortCourses);
+    allLevelsCourses.sort(sortCourses);
     needsInformationCourses.sort(sortCourses);
     missingRequirementsCourses.sort(sortCourses);
 
@@ -765,6 +795,8 @@ exports.matchCourses = async (req, res) => {
       success: true,
       count: matchedCourses.length,
       courses: matchedCourses,
+      nextStep: nextStepCourses,
+      allLevels: allLevelsCourses,
       needsInformation: needsInformationCourses,
       missingRequirements: missingRequirementsCourses,
       suggestions,
