@@ -22,7 +22,11 @@ async function seedCareerPathwayData({
   let createdInstitutions = 0;
   let updatedInstitutions = 0;
 
-  for (const instData of institutionsData) {
+  for (const rawInstData of institutionsData) {
+    const instData = {
+      isActive: true,
+      ...rawInstData,
+    };
     let existing = await Institution.findOne({ name: instData.name });
     if (!existing) {
       existing = await Institution.create(instData);
@@ -45,6 +49,7 @@ async function seedCareerPathwayData({
   for (const rawCourseData of coursesData) {
     const courseData = {
       status: "published",
+      isActive: true,
       ...rawCourseData,
     };
     const existing = await Course.findOne({
