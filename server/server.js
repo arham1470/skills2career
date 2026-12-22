@@ -26,6 +26,7 @@ const skillsRoutes = require("./routes/skills");
 const institutionRoutes = require("./routes/institution");
 const courseRoutes = require("./routes/course");
 const careerPathwayRoutes = require("./routes/careerPathway");
+const pathwayRelationshipRoutes = require("./routes/pathwayRelationship");
 
 
 const app = express();
@@ -90,6 +91,7 @@ app.use("/api/skills", skillsRoutes);
 app.use("/api/institutions", institutionRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/career-pathway", careerPathwayRoutes);
+app.use("/api/pathway-relationships", pathwayRelationshipRoutes);
 
 // Error Handling
 app.use(notFound);
