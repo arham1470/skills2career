@@ -379,3 +379,200 @@ test("courses are still rejected when admission requirements are not satisfied",
     restore();
   }
 });
+
+test("O/L requirements reject missing or invalid passes and mandatory subjects", async () => {
+  const diploma = makeCourse({
+    name: "Diploma in Business Management",
+    awardLevel: "Diploma",
+    entryRequirements: {
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics", "English"],
+    },
+  });
+
+  const restore = stubCourseFind([diploma]);
+  try {
+    const missingPasses = await callMatch({ currentQualification: "O/L" });
+    assert.equal(missingPasses.body.count, 0);
+
+    const invalidPasses = await callMatch({
+      currentQualification: "O/L",
+      olPasses: "not-a-number",
+      olMandatorySubjects: ["Mathematics", "English"],
+    });
+    assert.equal(invalidPasses.body.count, 0);
+
+    const negativePasses = await callMatch({
+      currentQualification: "O/L",
+      olPasses: -1,
+      olMandatorySubjects: ["Mathematics", "English"],
+    });
+    assert.equal(negativePasses.body.count, 0);
+
+    const missingSubjects = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+    });
+    assert.equal(missingSubjects.body.count, 0);
+
+    const missingMandatorySubject = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics"],
+    });
+    assert.equal(missingMandatorySubject.body.count, 0);
+
+    // Case and whitespace differences should not fail a valid subject match
+    const valid = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: ["mathematics ", "ENGLISH"],
+    });
+    assert.equal(valid.body.count, 1);
+  } finally {
+    restore();
+  }
+});
+
+test("O/L requirements are enforced when a course also has explicit acceptance rules", async () => {
+  const course = makeCourse({
+    name: "Explicit O/L Diploma",
+    awardLevel: "Diploma",
+    entryRequirements: {
+      qualificationTypes: ["O/L"],
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics"],
+    },
+  });
+
+  const restore = stubCourseFind([course]);
+  try {
+    const eligible = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics"],
+    });
+    assert.equal(eligible.body.count, 1);
+
+    const tooFewPasses = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 5,
+      olMandatorySubjects: ["Mathematics"],
+    });
+    assert.equal(tooFewPasses.body.count, 0);
+
+    const missingSubject = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: ["English"],
+    });
+    assert.equal(missingSubject.body.count, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("additional configured requirements are not skipped for O/L applicants", async () => {
+  const courses = [
+    makeCourse({
+      name: "O/L Course With GPA",
+      awardLevel: "Certificate",
+      entryRequirements: { olPasses: 5, gpa: 2.0 },
+    }),
+    makeCourse({
+      name: "O/L Course With Field",
+      awardLevel: "Certificate",
+      entryRequirements: { olPasses: 5, requiredField: "Science" },
+    }),
+    makeCourse({
+      name: "Explicit O/L Course With GPA",
+      awardLevel: "Certificate",
+      entryRequirements: { qualificationTypes: ["O/L"], olPasses: 5, gpa: 2.0 },
+    }),
+    makeCourse({
+      name: "Explicit O/L Course With Named Qualification",
+      awardLevel: "Certificate",
+      entryRequirements: {
+        qualificationTypes: ["O/L"],
+        qualificationNames: ["Foundation Certificate"],
+        olPasses: 5,
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    // Missing required GPA/field must not be treated as satisfied
+    const missingAdditional = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
+    });
+    assert.equal(missingAdditional.body.count, 0);
+
+    // Providing the configured values satisfies them
+    const satisfied = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: [],
+      gpa: 2.5,
+      fieldOfStudy: "Science",
+    });
+    assert.equal(satisfied.body.count, 3);
+    assert.equal(
+      satisfied.body.courses.some(
+        (c) => c.name === "Explicit O/L Course With Named Qualification"
+      ),
+      false
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("fallback suggestions respect O/L eligibility", async () => {
+  const suggestionsPool = [
+    makeCourse({
+      name: "Foundation A",
+      awardLevel: "Foundation",
+      entryRequirements: { olPasses: 5 },
+    }),
+    makeCourse({
+      name: "Diploma B",
+      awardLevel: "Diploma",
+      entryRequirements: { olPasses: 6 },
+    }),
+    makeCourse({
+      name: "Diploma C",
+      awardLevel: "Diploma",
+      entryRequirements: {
+        olPasses: 5,
+        olMandatorySubjects: ["Mathematics", "English"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind([], suggestionsPool);
+  try {
+    const partial = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 5,
+      olMandatorySubjects: ["Mathematics"],
+    });
+    assert.equal(partial.body.count, 0);
+    assert.deepEqual(
+      partial.body.suggestions.map((c) => c.name),
+      ["Foundation A"]
+    );
+
+    const ineligible = await callMatch({
+      currentQualification: "O/L",
+      olPasses: 4,
+      olMandatorySubjects: ["Mathematics", "English"],
+    });
+    assert.equal(ineligible.body.count, 0);
+    assert.equal(ineligible.body.suggestions.length, 0);
+  } finally {
+    restore();
+  }
+});
