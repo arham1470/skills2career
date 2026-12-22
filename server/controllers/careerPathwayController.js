@@ -6,6 +6,12 @@ const OUTCOMES = {
   NEEDS_INFORMATION: "NEEDS_INFORMATION",
 };
 
+const REQUIREMENTS_STATUS = {
+  OPEN_ENTRY: "OPEN_ENTRY",
+  REQUIREMENTS_CONFIGURED: "REQUIREMENTS_CONFIGURED",
+  REQUIREMENTS_MISSING: "REQUIREMENTS_MISSING",
+};
+
 function mergeOutcome(current, next) {
   if (current === OUTCOMES.NOT_ELIGIBLE || next === OUTCOMES.NOT_ELIGIBLE) {
     return OUTCOMES.NOT_ELIGIBLE;
@@ -351,6 +357,40 @@ function resolveAcceptedFields(req) {
   return accepted.length > 0 ? accepted : ["Any"];
 }
 
+function hasConfiguredRequirements(req) {
+  if (!req) return false;
+  return (
+    (Array.isArray(req.qualificationTypes) && req.qualificationTypes.length > 0) ||
+    (Array.isArray(req.qualificationNames) && req.qualificationNames.length > 0) ||
+    req.olPasses != null ||
+    (Array.isArray(req.olMandatorySubjects) && req.olMandatorySubjects.length > 0) ||
+    Boolean(req.alStream) ||
+    req.alPasses != null ||
+    (Array.isArray(req.alMandatorySubjects) && req.alMandatorySubjects.length > 0) ||
+    (Array.isArray(req.alSubjectCombinations) &&
+      req.alSubjectCombinations.length > 0) ||
+    req.gpa != null ||
+    hasSpecificFieldRequirement(req) ||
+    (typeof req.otherRequirements === "string" &&
+      req.otherRequirements.trim().length > 0)
+  );
+}
+
+/**
+ * Classify how a course's admission requirements are configured:
+ * - OPEN_ENTRY: administrator explicitly confirmed open entry
+ * - REQUIREMENTS_CONFIGURED: at least one admission requirement is configured
+ * - REQUIREMENTS_MISSING: administrator has not configured requirements
+ */
+function getRequirementsStatus(course) {
+  const req = course.entryRequirements || {};
+  if (req.openEntry === true) return REQUIREMENTS_STATUS.OPEN_ENTRY;
+  if (hasConfiguredRequirements(req)) {
+    return REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED;
+  }
+  return REQUIREMENTS_STATUS.REQUIREMENTS_MISSING;
+}
+
 /**
  * Evaluate a single course against a student's qualification details.
  * Every configured structured requirement is evaluated in one consistent flow.
@@ -360,6 +400,29 @@ function evaluateCourseRequirements(course, student) {
   const { currentQualification, qualificationName, gpa, fieldOfStudy } = student;
 
   const req = course.entryRequirements || {};
+  const requirementsStatus = getRequirementsStatus(course);
+
+  if (requirementsStatus === REQUIREMENTS_STATUS.OPEN_ENTRY) {
+    return {
+      outcome: OUTCOMES.ELIGIBLE,
+      isMatch: true,
+      reasons: ["Open entry"],
+      missingInformation: [],
+      requirementsStatus,
+    };
+  }
+
+  if (requirementsStatus === REQUIREMENTS_STATUS.REQUIREMENTS_MISSING) {
+    return {
+      outcome: OUTCOMES.NOT_ELIGIBLE,
+      isMatch: false,
+      reasons: [],
+      missingInformation: [],
+      missingRequirements: ["Admission requirements are not configured"],
+      requirementsStatus,
+    };
+  }
+
   const acc = createAccumulator();
 
   const qualificationTypes = Array.isArray(req.qualificationTypes)
@@ -429,7 +492,7 @@ function evaluateCourseRequirements(course, student) {
     }
   }
 
-  // 7. Open entry only when no structured requirements are configured
+  // 7. Free-text additional requirements are configured requirements, not open entry
   const hasStructuredRequirements =
     qualificationTypes.length > 0 ||
     qualificationNames.length > 0 ||
@@ -439,7 +502,11 @@ function evaluateCourseRequirements(course, student) {
     hasALReqs;
 
   if (!hasStructuredRequirements) {
-    acc.apply(eligibleResult(["Open entry"]));
+    const additionalRequirements =
+      typeof req.otherRequirements === "string" ? req.otherRequirements.trim() : "";
+    if (additionalRequirements) {
+      acc.apply(eligibleResult([`Additional requirement: ${additionalRequirements}`]));
+    }
   }
 
   const result = acc.result();
@@ -448,6 +515,7 @@ function evaluateCourseRequirements(course, student) {
     isMatch: result.outcome === OUTCOMES.ELIGIBLE,
     reasons: result.reasons,
     missingInformation: result.missingInformation,
+    requirementsStatus,
   };
 }
 
@@ -491,6 +559,7 @@ exports.matchCourses = async (req, res) => {
 
     const matchedCourses = [];
     const needsInformationCourses = [];
+    const missingRequirementsCourses = [];
     // Used only to order results for display — not for eligibility decisions.
     const levelOrder = {
       "Foundation": 1,
@@ -511,13 +580,24 @@ exports.matchCourses = async (req, res) => {
         matchedCourses.push({
           ...course.toObject(),
           eligibilityStatus: OUTCOMES.ELIGIBLE,
+          requirementsStatus: evaluation.requirementsStatus,
           matchedBecause: evaluation.reasons,
         });
       } else if (evaluation.outcome === OUTCOMES.NEEDS_INFORMATION) {
         needsInformationCourses.push({
           ...course.toObject(),
           eligibilityStatus: OUTCOMES.NEEDS_INFORMATION,
+          requirementsStatus: evaluation.requirementsStatus,
           missingInformation: evaluation.missingInformation,
+        });
+      } else if (
+        evaluation.requirementsStatus === REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+      ) {
+        missingRequirementsCourses.push({
+          ...course.toObject(),
+          eligibilityStatus: OUTCOMES.NOT_ELIGIBLE,
+          requirementsStatus: REQUIREMENTS_STATUS.REQUIREMENTS_MISSING,
+          missingRequirements: evaluation.missingRequirements,
         });
       }
     }
@@ -530,6 +610,7 @@ exports.matchCourses = async (req, res) => {
     // Sort results: higher-level courses first, then by name
     matchedCourses.sort(sortCourses);
     needsInformationCourses.sort(sortCourses);
+    missingRequirementsCourses.sort(sortCourses);
 
     // Fallback suggestions when no direct matches
     let suggestions = [];
@@ -558,6 +639,7 @@ exports.matchCourses = async (req, res) => {
       count: matchedCourses.length,
       courses: matchedCourses,
       needsInformation: needsInformationCourses,
+      missingRequirements: missingRequirementsCourses,
       suggestions,
     });
   } catch (error) {
@@ -575,4 +657,6 @@ exports.getEducationLevels = async (req, res) => {
 };
 
 exports.OUTCOMES = OUTCOMES;
+exports.REQUIREMENTS_STATUS = REQUIREMENTS_STATUS;
 exports.evaluateCourseRequirements = evaluateCourseRequirements;
+exports.getRequirementsStatus = getRequirementsStatus;

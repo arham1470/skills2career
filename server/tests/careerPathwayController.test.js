@@ -3,7 +3,13 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 
 const Course = require("../models/Course");
-const { matchCourses, evaluateCourseRequirements, OUTCOMES } = require("../controllers/careerPathwayController");
+const {
+  matchCourses,
+  evaluateCourseRequirements,
+  getRequirementsStatus,
+  OUTCOMES,
+  REQUIREMENTS_STATUS,
+} = require("../controllers/careerPathwayController");
 
 const makeCourse = (overrides) => ({
   _id: new mongoose.Types.ObjectId(),
@@ -1399,27 +1405,157 @@ test("explicit acceptance rules do not bypass other configured requirements", ()
   assert.equal(wrongStream.outcome, OUTCOMES.NOT_ELIGIBLE);
 });
 
-test("unified evaluation keeps open entry only when no structured requirements exist", () => {
+test("course requirements status distinguishes open entry, configured, and missing", () => {
   const openCourse = makeCourse({
     name: "Open Course",
     awardLevel: "Certificate",
-    entryRequirements: {},
+    entryRequirements: { openEntry: true },
   });
-
+  assert.equal(getRequirementsStatus(openCourse), REQUIREMENTS_STATUS.OPEN_ENTRY);
   const openResult = evaluateCourseRequirements(openCourse, {
     currentQualification: "O/L",
   });
   assert.equal(openResult.outcome, OUTCOMES.ELIGIBLE);
+  assert.equal(openResult.requirementsStatus, REQUIREMENTS_STATUS.OPEN_ENTRY);
   assert.ok(openResult.reasons.includes("Open entry"));
+
+  const missingCourse = makeCourse({
+    name: "Unconfigured Course",
+    awardLevel: "Certificate",
+    entryRequirements: {},
+  });
+  assert.equal(
+    getRequirementsStatus(missingCourse),
+    REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+  );
+  const missingResult = evaluateCourseRequirements(missingCourse, {
+    currentQualification: "O/L",
+  });
+  assert.equal(missingResult.outcome, OUTCOMES.NOT_ELIGIBLE);
+  assert.equal(
+    missingResult.requirementsStatus,
+    REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+  );
+  assert.ok(
+    missingResult.missingRequirements.includes("Admission requirements are not configured")
+  );
 
   const gpaCourse = makeCourse({
     name: "Course With GPA",
     awardLevel: "Certificate",
     entryRequirements: { gpa: 2.0 },
   });
+  assert.equal(
+    getRequirementsStatus(gpaCourse),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
   const gpaResult = evaluateCourseRequirements(gpaCourse, {
     currentQualification: "O/L",
   });
   assert.equal(gpaResult.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.equal(
+    gpaResult.requirementsStatus,
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
   assert.ok(gpaResult.missingInformation.includes("GPA is required"));
+
+  // Default-only values do not count as configured requirements
+  const defaultsOnly = makeCourse({
+    name: "Defaults Only",
+    awardLevel: "Certificate",
+    entryRequirements: {
+      openEntry: false,
+      qualificationTypes: [],
+      acceptedFields: ["Any"],
+      requiredField: "Any",
+    },
+  });
+  assert.equal(
+    getRequirementsStatus(defaultsOnly),
+    REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+  );
+});
+
+test("free-text additional requirements are configured, not missing or automatic open entry", () => {
+  const course = makeCourse({
+    name: "Interview Course",
+    awardLevel: "Certificate",
+    entryRequirements: { otherRequirements: "Interview required" },
+  });
+
+  assert.equal(
+    getRequirementsStatus(course),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+  const result = evaluateCourseRequirements(course, {
+    currentQualification: "O/L",
+  });
+  assert.equal(result.outcome, OUTCOMES.ELIGIBLE);
+  assert.equal(
+    result.requirementsStatus,
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+  assert.ok(result.reasons.some((reason) => reason.includes("Interview required")));
+});
+
+test("controller distinguishes explicit open entry from missing requirements", async () => {
+  const openCourse = makeCourse({
+    name: "Open Course",
+    awardLevel: "Certificate",
+    entryRequirements: { openEntry: true },
+  });
+  const missingCourse = makeCourse({
+    name: "Unconfigured Course",
+    awardLevel: "Certificate",
+    entryRequirements: {},
+  });
+
+  const restore = stubCourseFind([openCourse, missingCourse]);
+  try {
+    const res = await callMatch({ currentQualification: "O/L" });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.count, 1);
+    assert.equal(res.body.courses[0].name, "Open Course");
+    assert.equal(
+      res.body.courses[0].requirementsStatus,
+      REQUIREMENTS_STATUS.OPEN_ENTRY
+    );
+
+    assert.equal(res.body.missingRequirements.length, 1);
+    assert.equal(res.body.missingRequirements[0].name, "Unconfigured Course");
+    assert.equal(
+      res.body.missingRequirements[0].requirementsStatus,
+      REQUIREMENTS_STATUS.REQUIREMENTS_MISSING
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("fallback suggestions exclude courses with missing requirements", async () => {
+  const missingSuggestion = makeCourse({
+    name: "Unconfigured Foundation",
+    awardLevel: "Foundation",
+    entryRequirements: {},
+  });
+  const openSuggestion = makeCourse({
+    name: "Open Foundation",
+    awardLevel: "Foundation",
+    entryRequirements: { openEntry: true },
+  });
+
+  const restore = stubCourseFind([], [missingSuggestion, openSuggestion]);
+  try {
+    const res = await callMatch({
+      currentQualification: "Bachelor",
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(res.body.count, 0);
+    assert.deepEqual(
+      res.body.suggestions.map((c) => c.name),
+      ["Open Foundation"]
+    );
+  } finally {
+    restore();
+  }
 });

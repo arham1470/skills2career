@@ -10,6 +10,24 @@ const CareerPathwayResults = () => {
   const [showAllLevels, setShowAllLevels] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(null);
 
+  const selectedRequirements = selectedCourse?.entryRequirements || {};
+  const hasSelectedRequirements = Boolean(
+    selectedRequirements.openEntry ||
+      selectedRequirements.olPasses != null ||
+      selectedRequirements.olMandatorySubjects?.length > 0 ||
+      selectedRequirements.alStream ||
+      selectedRequirements.alPasses != null ||
+      selectedRequirements.alMandatorySubjects?.length > 0 ||
+      selectedRequirements.alSubjectCombinations?.length > 0 ||
+      selectedRequirements.gpa != null ||
+      (selectedRequirements.requiredField && selectedRequirements.requiredField !== "Any") ||
+      (selectedRequirements.acceptedFields &&
+        selectedRequirements.acceptedFields.some((field) => field !== "Any")) ||
+      selectedRequirements.otherRequirements ||
+      selectedRequirements.qualificationTypes?.length > 0 ||
+      selectedRequirements.qualificationNames?.length > 0
+  );
+
   // Determine which levels are "next step" (higher than current qualification)
   const currentLevel = formData.currentQualification || "";
   const levelRank = {
@@ -437,6 +455,12 @@ const CareerPathwayResults = () => {
                     <ListChecks className="w-5 h-5 text-primary-600" /> Entry Requirements
                   </h3>
                   <div className="bg-slate-50 rounded-2xl border border-gray-100 p-5 space-y-3">
+                    {selectedCourse.entryRequirements?.openEntry && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Open entry — no admission requirements.</span>
+                      </div>
+                    )}
                     {selectedCourse.entryRequirements?.olPasses != null && (
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -510,18 +534,8 @@ const CareerPathwayResults = () => {
                         <span>Recognizes: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationNames.join(", ")}</strong></span>
                       </div>
                     )}
-                    {!selectedCourse.entryRequirements?.olPasses &&
-                     !selectedCourse.entryRequirements?.olMandatorySubjects?.length &&
-                     !selectedCourse.entryRequirements?.alStream &&
-                     !selectedCourse.entryRequirements?.alPasses &&
-                     !selectedCourse.entryRequirements?.alMandatorySubjects?.length &&
-                     !selectedCourse.entryRequirements?.alSubjectCombinations?.length &&
-                     !selectedCourse.entryRequirements?.gpa &&
-                     !selectedCourse.entryRequirements?.requiredField &&
-                     !selectedCourse.entryRequirements?.otherRequirements &&
-                     !selectedCourse.entryRequirements.qualificationTypes?.length &&
-                     !selectedCourse.entryRequirements.qualificationNames?.length && (
-                      <p className="text-sm text-gray-500 font-medium">No strict specific requirements listed.</p>
+                    {!selectedCourse.entryRequirements?.openEntry && !hasSelectedRequirements && (
+                      <p className="text-sm text-gray-500 font-medium">Admission requirements are not configured.</p>
                     )}
                   </div>
                 </div>

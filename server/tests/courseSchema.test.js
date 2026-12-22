@@ -386,3 +386,42 @@ test("normalizeLegacyCourse carries A/L subject requirements when present", () =
     ["Combined Mathematics", "Physics"],
   ]);
 });
+
+test("Course schema supports explicit open entry flag", () => {
+  assert.ok(Course.schema.path("entryRequirements.openEntry"));
+
+  const defaultCourse = new Course({
+    name: "Default Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Certificate",
+  });
+  assert.equal(defaultCourse.validateSync(), undefined);
+  assert.equal(defaultCourse.entryRequirements.openEntry, false);
+
+  const openCourse = new Course({
+    name: "Open Course",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Certificate",
+    entryRequirements: { openEntry: true },
+  });
+  assert.equal(openCourse.validateSync(), undefined);
+  assert.equal(openCourse.entryRequirements.openEntry, true);
+});
+
+test("normalizeLegacyCourse preserves explicit open entry and defaults it to false", () => {
+  const open = normalizeLegacyCourse({
+    name: "Certificate in Open Studies",
+    institution: new mongoose.Types.ObjectId(),
+    entryRequirements: { openEntry: true },
+  });
+  assert.equal(open.awardLevel, "Certificate");
+  assert.equal(open.entryRequirements.openEntry, true);
+
+  const legacy = normalizeLegacyCourse({
+    name: "HND in Computing",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "A/L",
+    requirements: { alStream: "Any", alPasses: 2 },
+  });
+  assert.equal(legacy.entryRequirements.openEntry, false);
+});

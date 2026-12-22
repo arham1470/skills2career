@@ -39,6 +39,7 @@ function buildEntryRequirements(course) {
   const acceptedFields = er.acceptedFields ?? course.acceptedFields;
 
   return {
+    openEntry: er.openEntry ?? false,
     qualificationTypes,
     qualificationNames: Array.isArray(qualificationNames) ? [...qualificationNames] : [],
     olPasses: er.olPasses ?? legacyReq.olPasses ?? null,

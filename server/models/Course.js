@@ -40,6 +40,11 @@ const FIELDS_OF_STUDY = [
 
 const entryRequirementsSchema = new mongoose.Schema(
   {
+    // Administrator explicitly confirms the course has no admission requirements
+    openEntry: {
+      type: Boolean,
+      default: false,
+    },
     // Prior qualification types accepted for admission (e.g. ["O/L"], ["A/L"], ["HND", "Diploma"])
     qualificationTypes: {
       type: [String],

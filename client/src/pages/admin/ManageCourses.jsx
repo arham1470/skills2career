@@ -87,6 +87,7 @@ const ManageCourses = () => {
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
   const emptyEntryRequirements = {
+    openEntry: false,
     qualificationTypes: [],
     qualificationNames: [],
     olPasses: "",
@@ -155,6 +156,7 @@ const ManageCourses = () => {
       duration: course.duration || "",
       entryType: course.entryType || "Normal Entry",
       entryRequirements: {
+        openEntry: er.openEntry || false,
         qualificationTypes: er.qualificationTypes || [],
         qualificationNames: er.qualificationNames || [],
         olPasses: er.olPasses?.toString() || "",
@@ -208,6 +210,7 @@ const ManageCourses = () => {
         entryType: form.entryType,
         entryRequirements: {
           ...er,
+          openEntry: Boolean(er.openEntry),
           qualificationTypes: er.qualificationTypes || [],
           qualificationNames: er.qualificationNames || [],
           olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
@@ -430,6 +433,20 @@ const ManageCourses = () => {
                 <h3 className="text-sm font-semibold text-gray-900 mb-3">Entry Requirements</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="md:col-span-2 flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.entryRequirements.openEntry}
+                      onChange={(e) => handleReqChange("openEntry", e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-gray-800">Open Entry</span>
+                      <span className="block text-xs text-gray-500">
+                        Explicitly confirm this course has no admission requirements. Leave unchecked when requirements are not configured.
+                      </span>
+                    </span>
+                  </label>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Types</label>
                     <div className="flex flex-wrap gap-1.5">
