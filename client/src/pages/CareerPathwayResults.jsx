@@ -25,7 +25,10 @@ const CareerPathwayResults = () => {
         selectedRequirements.acceptedFields.some((field) => field !== "Any")) ||
       selectedRequirements.otherRequirements ||
       selectedRequirements.qualificationTypes?.length > 0 ||
-      selectedRequirements.qualificationNames?.length > 0
+      selectedRequirements.qualificationNames?.length > 0 ||
+      selectedRequirements.acceptedAwardingBodies?.length > 0 ||
+      selectedRequirements.minCredits != null ||
+      selectedRequirements.acceptedQualificationLevels?.length > 0
   );
 
   // Determine which levels are "next step" (higher than current qualification)
@@ -532,6 +535,24 @@ const CareerPathwayResults = () => {
                       <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
                         <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
                         <span>Recognizes: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationNames.join(", ")}</strong></span>
+                      </div>
+                    )}
+                    {selectedCourse.entryRequirements.acceptedAwardingBodies?.length > 0 && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Accepted awarding bodies: <strong className="text-gray-900">{selectedCourse.entryRequirements.acceptedAwardingBodies.join(", ")}</strong></span>
+                      </div>
+                    )}
+                    {selectedCourse.entryRequirements.minCredits != null && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Minimum credits: <strong className="text-gray-900">{selectedCourse.entryRequirements.minCredits}</strong></span>
+                      </div>
+                    )}
+                    {selectedCourse.entryRequirements.acceptedQualificationLevels?.length > 0 && (
+                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
+                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Accepted qualification levels: <strong className="text-gray-900">{selectedCourse.entryRequirements.acceptedQualificationLevels.join(", ")}</strong></span>
                       </div>
                     )}
                     {!selectedCourse.entryRequirements?.openEntry && !hasSelectedRequirements && (

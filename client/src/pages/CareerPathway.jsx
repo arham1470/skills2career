@@ -98,6 +98,9 @@ const CareerPathway = () => {
     gpa: "",
     fieldOfStudy: "",
     qualificationName: "",
+    awardingBody: "",
+    credits: "",
+    qualificationLevel: "",
   });
 
   const handleChange = (field, value) => {
@@ -146,6 +149,9 @@ const CareerPathway = () => {
         payload.gpa = formData.gpa ? parseFloat(formData.gpa) : null;
         payload.fieldOfStudy = formData.fieldOfStudy || "Any";
         payload.qualificationName = formData.qualificationName || "";
+        payload.awardingBody = formData.awardingBody.trim();
+        payload.credits = formData.credits !== "" ? parseFloat(formData.credits) : null;
+        payload.qualificationLevel = formData.qualificationLevel.trim();
       }
 
       const res = await api.post("/career-pathway/match", payload);
@@ -193,8 +199,11 @@ const CareerPathway = () => {
     }
     if (["Diploma", "HND", "Bachelor"].includes(formData.currentQualification)) {
       if (formData.qualificationName) items.push({ label: "Qualification", value: formData.qualificationName });
+      if (formData.awardingBody) items.push({ label: "Awarding Body", value: formData.awardingBody });
       if (formData.fieldOfStudy) items.push({ label: "Field", value: formData.fieldOfStudy });
       if (formData.gpa) items.push({ label: "GPA", value: formData.gpa });
+      if (formData.credits !== "") items.push({ label: "Credits", value: formData.credits });
+      if (formData.qualificationLevel) items.push({ label: "Qualification Level", value: formData.qualificationLevel });
     }
     return items;
   };
@@ -474,6 +483,36 @@ const CareerPathway = () => {
                             value={formData.gpa}
                             onChange={(e) => handleChange("gpa", e.target.value)}
                             placeholder="Enter your GPA or leave blank"
+                            className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 bg-gray-50/50 focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all font-medium text-gray-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Awarding Body (Optional)</label>
+                          <input
+                            value={formData.awardingBody}
+                            onChange={(e) => handleChange("awardingBody", e.target.value)}
+                            placeholder="e.g., Pearson, SLIATE, NIBM"
+                            className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 bg-gray-50/50 focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all font-medium text-gray-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Credits (Optional)</label>
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            value={formData.credits}
+                            onChange={(e) => handleChange("credits", e.target.value)}
+                            placeholder="e.g., 120"
+                            className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 bg-gray-50/50 focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all font-medium text-gray-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Level (Optional)</label>
+                          <input
+                            value={formData.qualificationLevel}
+                            onChange={(e) => handleChange("qualificationLevel", e.target.value)}
+                            placeholder="e.g., SLQF 5, NVQ 5, Level 5"
                             className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 bg-gray-50/50 focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all font-medium text-gray-900"
                           />
                         </div>

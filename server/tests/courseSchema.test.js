@@ -425,3 +425,65 @@ test("normalizeLegacyCourse preserves explicit open entry and defaults it to fal
   });
   assert.equal(legacy.entryRequirements.openEntry, false);
 });
+
+test("Course schema supports awarding body, credits and qualification level requirements", () => {
+  assert.ok(Course.schema.path("entryRequirements.acceptedAwardingBodies"));
+  assert.ok(Course.schema.path("entryRequirements.minCredits"));
+  assert.ok(Course.schema.path("entryRequirements.acceptedQualificationLevels"));
+
+  const course = new Course({
+    name: "BSc IT Top-Up",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND"],
+      qualificationNames: ["Pearson HND"],
+      acceptedAwardingBodies: ["Pearson"],
+      minCredits: 120,
+      acceptedQualificationLevels: ["SLQF 5"],
+    },
+  });
+  assert.equal(course.validateSync(), undefined);
+  assert.deepEqual(course.entryRequirements.acceptedAwardingBodies, ["Pearson"]);
+  assert.equal(course.entryRequirements.minCredits, 120);
+  assert.deepEqual(course.entryRequirements.acceptedQualificationLevels, ["SLQF 5"]);
+
+  const negativeCredits = new Course({
+    name: "Invalid Credits",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "Bachelor",
+    entryRequirements: { minCredits: -10 },
+  });
+  assert.ok(negativeCredits.validateSync().errors["entryRequirements.minCredits"]);
+});
+
+test("normalizeLegacyCourse carries awarding body, credits and qualification level data", () => {
+  const result = normalizeLegacyCourse({
+    name: "BSc IT Top-Up",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "Bachelor",
+    acceptedQualificationTypes: ["HND"],
+    acceptedQualificationNames: ["Pearson HND"],
+    acceptedAwardingBodies: ["Pearson"],
+    requirements: {
+      gpa: 2.5,
+      minCredits: 120,
+      acceptedQualificationLevels: ["SLQF 5"],
+    },
+  });
+
+  assert.equal(result.awardLevel, "Bachelor");
+  assert.deepEqual(result.entryRequirements.acceptedAwardingBodies, ["Pearson"]);
+  assert.equal(result.entryRequirements.minCredits, 120);
+  assert.deepEqual(result.entryRequirements.acceptedQualificationLevels, ["SLQF 5"]);
+
+  const defaults = normalizeLegacyCourse({
+    name: "HND in Computing",
+    institution: new mongoose.Types.ObjectId(),
+    educationLevel: "A/L",
+    requirements: { alStream: "Any", alPasses: 2 },
+  });
+  assert.deepEqual(defaults.entryRequirements.acceptedAwardingBodies, []);
+  assert.equal(defaults.entryRequirements.minCredits, null);
+  assert.deepEqual(defaults.entryRequirements.acceptedQualificationLevels, []);
+});

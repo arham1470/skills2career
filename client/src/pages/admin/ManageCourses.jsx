@@ -90,6 +90,7 @@ const ManageCourses = () => {
     openEntry: false,
     qualificationTypes: [],
     qualificationNames: [],
+    acceptedAwardingBodies: [],
     olPasses: "",
     olMandatorySubjects: [],
     alStream: "",
@@ -97,6 +98,8 @@ const ManageCourses = () => {
     alMandatorySubjects: [],
     alSubjectCombinations: [],
     gpa: "",
+    minCredits: "",
+    acceptedQualificationLevels: [],
     acceptedFields: ["Any"],
     requiredField: "Any",
     otherRequirements: "",
@@ -159,6 +162,7 @@ const ManageCourses = () => {
         openEntry: er.openEntry || false,
         qualificationTypes: er.qualificationTypes || [],
         qualificationNames: er.qualificationNames || [],
+        acceptedAwardingBodies: er.acceptedAwardingBodies || [],
         olPasses: er.olPasses?.toString() || "",
         olMandatorySubjects: er.olMandatorySubjects || [],
         alStream: er.alStream || "",
@@ -166,6 +170,8 @@ const ManageCourses = () => {
         alMandatorySubjects: er.alMandatorySubjects || [],
         alSubjectCombinations: er.alSubjectCombinations || [],
         gpa: er.gpa?.toString() || "",
+        minCredits: er.minCredits?.toString() || "",
+        acceptedQualificationLevels: er.acceptedQualificationLevels || [],
         acceptedFields: er.acceptedFields || ["Any"],
         requiredField: er.requiredField || "Any",
         otherRequirements: er.otherRequirements || "",
@@ -213,12 +219,15 @@ const ManageCourses = () => {
           openEntry: Boolean(er.openEntry),
           qualificationTypes: er.qualificationTypes || [],
           qualificationNames: er.qualificationNames || [],
+          acceptedAwardingBodies: er.acceptedAwardingBodies || [],
           olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
           alStream: er.alStream || null,
           alPasses: er.alPasses !== "" ? parseInt(er.alPasses) : null,
           alMandatorySubjects: er.alMandatorySubjects || [],
           alSubjectCombinations: er.alSubjectCombinations || [],
           gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
+          minCredits: er.minCredits !== "" ? parseFloat(er.minCredits) : null,
+          acceptedQualificationLevels: er.acceptedQualificationLevels || [],
           acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
           requiredField: er.requiredField || "Any",
         },
@@ -617,6 +626,54 @@ const ManageCourses = () => {
                           className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
                           placeholder="e.g. 2.5"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Min Credits Required</label>
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          value={form.entryRequirements.minCredits}
+                          onChange={(e) => handleReqChange("minCredits", e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                          placeholder="e.g. 120"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Awarding Bodies (Optional)</label>
+                        <input
+                          value={form.entryRequirements.acceptedAwardingBodies.join(", ")}
+                          onChange={(e) =>
+                            handleReqChange(
+                              "acceptedAwardingBodies",
+                              e.target.value
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                            )
+                          }
+                          placeholder="e.g., Pearson, SLIATE, NIBM"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">Comma-separated awarding bodies accepted for this qualification.</p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Qualification Levels (Optional)</label>
+                        <input
+                          value={form.entryRequirements.acceptedQualificationLevels.join(", ")}
+                          onChange={(e) =>
+                            handleReqChange(
+                              "acceptedQualificationLevels",
+                              e.target.value
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                            )
+                          }
+                          placeholder="e.g., SLQF 5, NVQ 5, Level 5"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                        />
+                        <p className="text-[10px] text-gray-400 mt-1">Comma-separated qualification levels where verified.</p>
                       </div>
                       <div className="md:col-span-2">
                         <label className="block text-xs font-medium text-gray-600 mb-1">Accepted Fields</label>

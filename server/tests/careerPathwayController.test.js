@@ -1559,3 +1559,276 @@ test("fallback suggestions exclude courses with missing requirements", async () 
     restore();
   }
 });
+
+test("Diploma and HND qualification types are not interchangeable", () => {
+  const hndOnly = makeCourse({
+    name: "HND Only Programme",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND"],
+      acceptedFields: ["Any"],
+    },
+  });
+  const diplomaOnly = makeCourse({
+    name: "Diploma Only Programme",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["Diploma"],
+      acceptedFields: ["Any"],
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(hndOnly, { currentQualification: "HND" }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(hndOnly, { currentQualification: "Diploma" }).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(diplomaOnly, { currentQualification: "Diploma" }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(diplomaOnly, { currentQualification: "HND" }).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+});
+
+test("qualification name differentiates Diploma and HND applicants", () => {
+  const course = makeCourse({
+    name: "HND Top-Up",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND", "Diploma"],
+      qualificationNames: ["Pearson HND", "SLIATE HND"],
+      acceptedFields: ["Any"],
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(course, {
+      currentQualification: "HND",
+      qualificationName: "Pearson HND",
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(course, {
+      currentQualification: "HND",
+      qualificationName: "SLIATE HND",
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(course, {
+      currentQualification: "Diploma",
+      qualificationName: "NIBM Diploma",
+    }).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+
+  const missingName = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+  });
+  assert.equal(missingName.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingName.missingInformation.includes("Qualification name is required"));
+});
+
+test("awarding body is validated and can be inferred from an explicit qualification name", () => {
+  const course = makeCourse({
+    name: "Pearson Top-Up",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND", "Diploma"],
+      acceptedAwardingBodies: ["Pearson", "Edexcel"],
+      acceptedFields: ["Any"],
+    },
+  });
+
+  const eligible = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+    awardingBody: " pearson ",
+  });
+  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(eligible.reasons.some((r) => r.includes("Awarding body")));
+
+  const wrongBody = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    awardingBody: "SLIATE",
+  });
+  assert.equal(wrongBody.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const missingBody = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+  });
+  assert.equal(missingBody.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingBody.missingInformation.includes("Awarding body is required"));
+
+  const inferred = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+    qualificationName: "Pearson HND",
+  });
+  assert.equal(inferred.outcome, OUTCOMES.ELIGIBLE);
+
+  const notInferred = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+    qualificationName: "SLIATE HND",
+  });
+  assert.equal(notInferred.outcome, OUTCOMES.NEEDS_INFORMATION);
+});
+
+test("minimum credit value is validated", () => {
+  const course = makeCourse({
+    name: "Credit Requirement Course",
+    awardLevel: "Bachelor",
+    entryRequirements: { minCredits: 120 },
+  });
+
+  const eligible = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    credits: 120,
+  });
+  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(eligible.reasons.some((r) => r.includes("Credits 120")));
+
+  const numericString = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    credits: "130",
+  });
+  assert.equal(numericString.outcome, OUTCOMES.ELIGIBLE);
+
+  const tooFew = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    credits: 90,
+  });
+  assert.equal(tooFew.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  for (const invalidCredits of [null, undefined, "", "abc", -5]) {
+    const missing = evaluateCourseRequirements(course, {
+      currentQualification: "Diploma",
+      credits: invalidCredits,
+    });
+    assert.equal(missing.outcome, OUTCOMES.NEEDS_INFORMATION);
+    assert.ok(missing.missingInformation.includes("Credit value is required"));
+  }
+});
+
+test("qualification level is validated", () => {
+  const course = makeCourse({
+    name: "Level Requirement Course",
+    awardLevel: "Bachelor",
+    entryRequirements: { acceptedQualificationLevels: ["SLQF 5", "NVQ 5"] },
+  });
+
+  const eligible = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    qualificationLevel: "slqf-5",
+  });
+  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(eligible.reasons.some((r) => r.includes("Qualification level")));
+
+  const wrongLevel = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    qualificationLevel: "SLQF 4",
+  });
+  assert.equal(wrongLevel.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const missingLevel = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+  });
+  assert.equal(missingLevel.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingLevel.missingInformation.includes("Qualification level is required"));
+});
+
+test("all qualification details must match together for Diploma and HND courses", () => {
+  const course = makeCourse({
+    name: "BSc IT Top-Up",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND"],
+      qualificationNames: ["Pearson HND"],
+      acceptedAwardingBodies: ["Pearson"],
+      acceptedFields: ["IT / Computing"],
+      gpa: 2.5,
+      minCredits: 120,
+      acceptedQualificationLevels: ["SLQF 5"],
+    },
+  });
+
+  const eligible = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+    qualificationName: "Pearson HND",
+    awardingBody: "Pearson",
+    fieldOfStudy: "IT / Computing",
+    gpa: 3.0,
+    credits: 120,
+    qualificationLevel: "SLQF 5",
+  });
+  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(eligible.reasons.includes("Accepts HND"));
+  assert.ok(eligible.reasons.includes("Recognizes Pearson HND"));
+  assert.ok(eligible.reasons.includes("Awarding body Pearson accepted"));
+  assert.ok(eligible.reasons.includes("GPA 3 meets 2.5 minimum"));
+  assert.ok(eligible.reasons.includes("IT / Computing background accepted"));
+  assert.ok(eligible.reasons.includes("Credits 120 meets 120 minimum"));
+  assert.ok(eligible.reasons.includes("Qualification level SLQF 5 accepted"));
+
+  const diploma = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+    qualificationName: "Pearson HND",
+    awardingBody: "Pearson",
+    fieldOfStudy: "IT / Computing",
+    gpa: 3.0,
+    credits: 120,
+    qualificationLevel: "SLQF 5",
+  });
+  assert.equal(diploma.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const missingDetails = evaluateCourseRequirements(course, {
+    currentQualification: "HND",
+  });
+  assert.equal(missingDetails.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(missingDetails.missingInformation.includes("Qualification name is required"));
+  assert.ok(missingDetails.missingInformation.includes("Awarding body is required"));
+  assert.ok(missingDetails.missingInformation.includes("GPA is required"));
+  assert.ok(missingDetails.missingInformation.includes("Field of study is required"));
+  assert.ok(missingDetails.missingInformation.includes("Credit value is required"));
+  assert.ok(
+    missingDetails.missingInformation.includes("Qualification level is required")
+  );
+});
+
+test("new qualification fields count as configured requirements", () => {
+  assert.equal(
+    getRequirementsStatus(
+      makeCourse({
+        name: "Awarding Body Only",
+        awardLevel: "Bachelor",
+        entryRequirements: { acceptedAwardingBodies: ["Pearson"] },
+      })
+    ),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+  assert.equal(
+    getRequirementsStatus(
+      makeCourse({
+        name: "Credits Only",
+        awardLevel: "Bachelor",
+        entryRequirements: { minCredits: 120 },
+      })
+    ),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+  assert.equal(
+    getRequirementsStatus(
+      makeCourse({
+        name: "Level Only",
+        awardLevel: "Bachelor",
+        entryRequirements: { acceptedQualificationLevels: ["SLQF 5"] },
+      })
+    ),
+    REQUIREMENTS_STATUS.REQUIREMENTS_CONFIGURED
+  );
+});

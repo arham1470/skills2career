@@ -36,18 +36,29 @@ function buildEntryRequirements(course) {
 
   const qualificationNames =
     er.qualificationNames ?? course.acceptedQualificationNames ?? [];
+  const acceptedAwardingBodies =
+    er.acceptedAwardingBodies ?? course.acceptedAwardingBodies ?? [];
+  const acceptedQualificationLevels =
+    er.acceptedQualificationLevels ?? legacyReq.acceptedQualificationLevels ?? [];
   const acceptedFields = er.acceptedFields ?? course.acceptedFields;
 
   return {
     openEntry: er.openEntry ?? false,
     qualificationTypes,
     qualificationNames: Array.isArray(qualificationNames) ? [...qualificationNames] : [],
+    acceptedAwardingBodies: Array.isArray(acceptedAwardingBodies)
+      ? [...acceptedAwardingBodies]
+      : [],
     olPasses: er.olPasses ?? legacyReq.olPasses ?? null,
     olMandatorySubjects:
       er.olMandatorySubjects ?? legacyReq.olMandatorySubjects ?? [],
     alStream: er.alStream ?? legacyReq.alStream ?? null,
     alPasses: er.alPasses ?? legacyReq.alPasses ?? null,
     alMandatorySubjects: er.alMandatorySubjects ?? legacyReq.alMandatorySubjects ?? [],
+    minCredits: er.minCredits ?? legacyReq.minCredits ?? null,
+    acceptedQualificationLevels: Array.isArray(acceptedQualificationLevels)
+      ? [...acceptedQualificationLevels]
+      : [],
     alSubjectCombinations: (() => {
       const combos = er.alSubjectCombinations ?? legacyReq.alSubjectCombinations ?? [];
       return Array.isArray(combos)

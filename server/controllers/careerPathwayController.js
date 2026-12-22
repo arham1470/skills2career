@@ -300,6 +300,77 @@ function evaluateQualificationNameRequirement(acceptedNames, rawName) {
   return eligibleResult([`Recognizes ${providedName}`]);
 }
 
+function normalizeComparable(value) {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+function evaluateAwardingBodyRequirement(acceptedBodies, rawBody, qualificationName) {
+  if (!Array.isArray(acceptedBodies) || acceptedBodies.length === 0) {
+    return eligibleResult();
+  }
+
+  const providedBody = typeof rawBody === "string" ? rawBody.trim() : "";
+  const normalizedAccepted = acceptedBodies.map(normalizeComparable);
+
+  if (!providedBody) {
+    // Only infer from an explicit qualification name when it clearly contains
+    // one of the accepted awarding bodies.
+    const name = typeof qualificationName === "string" ? qualificationName : "";
+    const inferred = acceptedBodies.find((body) => {
+      const normalizedBody = normalizeComparable(body);
+      return normalizedBody && normalizeComparable(name).includes(normalizedBody);
+    });
+    if (inferred) {
+      return eligibleResult([`Awarding body ${inferred} accepted`]);
+    }
+    return needsInformationResult("Awarding body is required");
+  }
+
+  if (!normalizedAccepted.includes(normalizeComparable(providedBody))) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`Awarding body ${providedBody} accepted`]);
+}
+
+function evaluateCreditsRequirement(requiredCredits, rawCredits) {
+  const creditValue = toFiniteNumber(rawCredits);
+  const isMissing =
+    rawCredits === null ||
+    rawCredits === undefined ||
+    rawCredits === "" ||
+    creditValue == null ||
+    creditValue < 0;
+
+  if (isMissing) {
+    return needsInformationResult("Credit value is required");
+  }
+  if (creditValue < requiredCredits) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`Credits ${creditValue} meets ${requiredCredits} minimum`]);
+}
+
+function evaluateQualificationLevelRequirement(acceptedLevels, rawLevel) {
+  if (!Array.isArray(acceptedLevels) || acceptedLevels.length === 0) {
+    return eligibleResult();
+  }
+
+  const providedLevel = typeof rawLevel === "string" ? rawLevel.trim() : "";
+  if (!providedLevel) {
+    return needsInformationResult("Qualification level is required");
+  }
+
+  const normalizedAccepted = acceptedLevels.map(normalizeComparable);
+  if (!normalizedAccepted.includes(normalizeComparable(providedLevel))) {
+    return notEligibleResult();
+  }
+  return eligibleResult([`Qualification level ${providedLevel} accepted`]);
+}
+
 function evaluateGPARequirement(requiredGpa, rawGpa) {
   const gpaValue = toFiniteNumber(rawGpa);
   const isMissing =
@@ -362,6 +433,8 @@ function hasConfiguredRequirements(req) {
   return (
     (Array.isArray(req.qualificationTypes) && req.qualificationTypes.length > 0) ||
     (Array.isArray(req.qualificationNames) && req.qualificationNames.length > 0) ||
+    (Array.isArray(req.acceptedAwardingBodies) &&
+      req.acceptedAwardingBodies.length > 0) ||
     req.olPasses != null ||
     (Array.isArray(req.olMandatorySubjects) && req.olMandatorySubjects.length > 0) ||
     Boolean(req.alStream) ||
@@ -370,6 +443,9 @@ function hasConfiguredRequirements(req) {
     (Array.isArray(req.alSubjectCombinations) &&
       req.alSubjectCombinations.length > 0) ||
     req.gpa != null ||
+    req.minCredits != null ||
+    (Array.isArray(req.acceptedQualificationLevels) &&
+      req.acceptedQualificationLevels.length > 0) ||
     hasSpecificFieldRequirement(req) ||
     (typeof req.otherRequirements === "string" &&
       req.otherRequirements.trim().length > 0)
@@ -397,7 +473,15 @@ function getRequirementsStatus(course) {
  * Returns an explicit outcome: ELIGIBLE, NOT_ELIGIBLE or NEEDS_INFORMATION.
  */
 function evaluateCourseRequirements(course, student) {
-  const { currentQualification, qualificationName, gpa, fieldOfStudy } = student;
+  const {
+    currentQualification,
+    qualificationName,
+    awardingBody,
+    gpa,
+    fieldOfStudy,
+    credits,
+    qualificationLevel,
+  } = student;
 
   const req = course.entryRequirements || {};
   const requirementsStatus = getRequirementsStatus(course);
@@ -431,10 +515,18 @@ function evaluateCourseRequirements(course, student) {
   const qualificationNames = Array.isArray(req.qualificationNames)
     ? req.qualificationNames
     : [];
+  const acceptedAwardingBodies = Array.isArray(req.acceptedAwardingBodies)
+    ? req.acceptedAwardingBodies
+    : [];
+  const acceptedQualificationLevels = Array.isArray(req.acceptedQualificationLevels)
+    ? req.acceptedQualificationLevels
+    : [];
   const hasOLReqs = hasOLRequirements(req);
   const hasALReqs = hasALRequirements(req);
   const hasFieldReqs = hasSpecificFieldRequirement(req);
   const hasGpaReq = req.gpa != null;
+  const hasCreditsReq = req.minCredits != null;
+  const hasQualificationLevelReq = acceptedQualificationLevels.length > 0;
 
   // 1. Qualification type
   if (qualificationTypes.length > 0) {
@@ -450,17 +542,43 @@ function evaluateCourseRequirements(course, student) {
     );
   }
 
-  // 3. GPA
+  // 3. Awarding body
+  if (acceptedAwardingBodies.length > 0) {
+    acc.apply(
+      evaluateAwardingBodyRequirement(
+        acceptedAwardingBodies,
+        awardingBody,
+        qualificationName
+      )
+    );
+  }
+
+  // 4. GPA
   if (hasGpaReq) {
     acc.apply(evaluateGPARequirement(req.gpa, gpa));
   }
 
-  // 4. Field of study
+  // 5. Field of study
   if (hasFieldReqs) {
     acc.apply(evaluateFieldRequirement(resolveAcceptedFields(req), fieldOfStudy));
   }
 
-  // 5. O/L requirements
+  // 6. Credit value
+  if (hasCreditsReq) {
+    acc.apply(evaluateCreditsRequirement(req.minCredits, credits));
+  }
+
+  // 7. Qualification level
+  if (hasQualificationLevelReq) {
+    acc.apply(
+      evaluateQualificationLevelRequirement(
+        acceptedQualificationLevels,
+        qualificationLevel
+      )
+    );
+  }
+
+  // 8. O/L requirements
   if (hasOLReqs) {
     if (currentQualification === "O/L") {
       acc.apply(evaluateOLRequirements(req, student));
@@ -474,7 +592,7 @@ function evaluateCourseRequirements(course, student) {
     }
   }
 
-  // 6. A/L requirements
+  // 9. A/L requirements
   if (hasALReqs) {
     if (currentQualification === "A/L") {
       acc.apply(evaluateALRequirements(req, student));
@@ -492,12 +610,15 @@ function evaluateCourseRequirements(course, student) {
     }
   }
 
-  // 7. Free-text additional requirements are configured requirements, not open entry
+  // 10. Free-text additional requirements are configured requirements, not open entry
   const hasStructuredRequirements =
     qualificationTypes.length > 0 ||
     qualificationNames.length > 0 ||
+    acceptedAwardingBodies.length > 0 ||
     hasGpaReq ||
     hasFieldReqs ||
+    hasCreditsReq ||
+    hasQualificationLevelReq ||
     hasOLReqs ||
     hasALReqs;
 
@@ -536,6 +657,9 @@ exports.matchCourses = async (req, res) => {
       gpa,
       fieldOfStudy,
       qualificationName,
+      awardingBody,
+      credits,
+      qualificationLevel,
     } = req.body;
 
     if (!currentQualification) {
@@ -555,6 +679,9 @@ exports.matchCourses = async (req, res) => {
       gpa,
       fieldOfStudy,
       qualificationName,
+      awardingBody,
+      credits,
+      qualificationLevel,
     };
 
     const matchedCourses = [];

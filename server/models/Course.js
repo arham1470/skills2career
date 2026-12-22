@@ -56,6 +56,11 @@ const entryRequirementsSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Awarding bodies accepted (e.g. ["Pearson", "SLIATE", "NIBM"])
+    acceptedAwardingBodies: {
+      type: [String],
+      default: [],
+    },
     // O/L academic conditions
     olPasses: {
       type: Number,
@@ -94,6 +99,17 @@ const entryRequirementsSchema = new mongoose.Schema(
       min: 0,
       max: 4,
       default: null,
+    },
+    // Minimum verified credit value required (e.g. 120)
+    minCredits: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    // Accepted qualification levels (e.g. ["SLQF 5", "NVQ 5"])
+    acceptedQualificationLevels: {
+      type: [String],
+      default: [],
     },
     acceptedFields: {
       type: [String],
