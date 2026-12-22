@@ -19,7 +19,7 @@ function isInstitutionManagedByUser(institution, user) {
 exports.getCourses = async (req, res) => {
   try {
     const { institution, awardLevel, educationLevel } = req.query;
-    const filter = { isActive: true, status: "published" };
+    const filter = { isActive: true, status: { $in: ["published", null] } };
     if (institution) filter.institution = institution;
     const requestedLevel = awardLevel || educationLevel;
     if (requestedLevel) filter.awardLevel = requestedLevel;
@@ -38,7 +38,7 @@ exports.getPublicCourse = async (req, res) => {
     const course = await Course.findOne({
       _id: req.params.id,
       isActive: true,
-      status: "published",
+      status: { $in: ["published", null] },
     }).populate("institution", INSTITUTION_POPULATE_FIELDS);
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found" });

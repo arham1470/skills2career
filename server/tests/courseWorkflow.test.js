@@ -280,7 +280,7 @@ test("public course queries and pathway matching exclude non-published courses",
     await getCourses({ query: {} }, pubRes);
     assert.equal(pubRes.statusCode, 200);
     assert.equal(capturedPublicQuery.isActive, true);
-    assert.equal(capturedPublicQuery.status, "published");
+    assert.deepEqual(capturedPublicQuery.status, { $in: ["published", null] });
 
     const pubOneRes = makeRes();
     await getPublicCourse({ params: { id: new mongoose.Types.ObjectId() } }, pubOneRes);
@@ -316,7 +316,7 @@ test("public course queries and pathway matching exclude non-published courses",
     await matchCourses({ body: { currentQualification: "O/L", olPasses: 6 } }, matchRes);
     assert.equal(matchRes.statusCode, 200);
     assert.equal(capturedMatchQuery.isActive, true);
-    assert.equal(capturedMatchQuery.status, "published");
+    assert.deepEqual(capturedMatchQuery.status, { $in: ["published", null] });
     assert.deepEqual(
       matchRes.body.courses.map((c) => c.name),
       ["Published Open Course"]

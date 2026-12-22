@@ -39,11 +39,10 @@ exports.matchCourses = async (req, res) => {
       return res.status(400).json({ success: false, message: validationError });
     }
 
-    // Query published active courses only — draft, submitted, rejected and archived courses
-    // must not appear in public pathway matching.
+    // Query published active courses only (also matching legacy docs without a status field).
     const courses = await Course.find({
       isActive: true,
-      status: "published",
+      status: { $in: ["published", null] },
     }).populate(
       "institution",
       "name location image ugcRecognized tvecRegistered recognitionSource"

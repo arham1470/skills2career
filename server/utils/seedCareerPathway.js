@@ -42,7 +42,11 @@ async function seedCareerPathwayData({
   let createdCourses = 0;
   let updatedCourses = 0;
 
-  for (const courseData of coursesData) {
+  for (const rawCourseData of coursesData) {
+    const courseData = {
+      status: "published",
+      ...rawCourseData,
+    };
     const existing = await Course.findOne({
       name: courseData.name,
       institution: courseData.institution,
