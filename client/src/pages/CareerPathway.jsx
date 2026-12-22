@@ -162,6 +162,9 @@ const CareerPathway = () => {
         state: {
           results: res.data.courses,
           nextStep: res.data.nextStep,
+          recommendedNextSteps: res.data.recommendedNextSteps,
+          allEligible: res.data.allEligible,
+          alternativePathways: res.data.alternativePathways,
           allLevels: res.data.allLevels,
           needsInformation: res.data.needsInformation,
           missingRequirements: res.data.missingRequirements,

@@ -242,3 +242,59 @@ test("PathwayRelationship schema and controller enforce source requirements and 
     Course.findById = origFindById;
   }
 });
+
+test("recommendPathways separates Recommended Next Steps, All Eligible, Alternative Pathways and Needs Information without mixing ineligible courses", () => {
+  const hnd = makeCourse({
+    name: "HND in IT",
+    awardLevel: "HND",
+    entryRequirements: { qualificationTypes: ["A/L", "Diploma"], alStream: "Any", alPasses: 2 },
+  });
+  const diploma = makeCourse({
+    name: "Diploma in IT",
+    awardLevel: "Diploma",
+    entryRequirements: { olPasses: 6 },
+  });
+  const needsInfo = makeCourse({
+    name: "BSc Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 3,
+      alMandatorySubjects: ["Combined Mathematics"],
+    },
+  });
+  const ineligible = makeCourse({
+    name: "HND in Business",
+    awardLevel: "HND",
+    entryRequirements: {
+      qualificationTypes: ["HND"],
+      gpa: 2.5,
+      acceptedFields: ["Business / Management"],
+    },
+  });
+
+  const result = recommendPathways({
+    courses: [hnd, diploma, needsInfo, ineligible],
+    student: { currentQualification: "Diploma", gpa: 3.0, fieldOfStudy: "IT / Computing" },
+  });
+
+  assert.deepEqual(
+    result.recommendedNextSteps.map((c) => c.name),
+    ["HND in IT"]
+  );
+  assert.deepEqual(
+    result.allEligibleCourses.map((c) => c.name),
+    ["HND in IT", "Diploma in IT"]
+  );
+  assert.deepEqual(
+    result.alternativePathways.map((c) => c.name),
+    ["Diploma in IT"]
+  );
+  assert.deepEqual(
+    result.needsInformationCourses.map((c) => c.name),
+    ["BSc Engineering"]
+  );
+  assert.ok(
+    result.allEligibleCourses.every((c) => c.eligibilityStatus === OUTCOMES.ELIGIBLE)
+  );
+});

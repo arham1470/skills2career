@@ -9,11 +9,15 @@ const CareerPathwayResults = () => {
   const {
     results = [],
     nextStep,
+    recommendedNextSteps,
+    allEligible,
+    alternativePathways,
     allLevels,
+    needsInformation = [],
     suggestions = [],
     formData = {},
   } = location.state || {};
-  const [showAllLevels, setShowAllLevels] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("recommended");
   const [selectedCourse, setSelectedCourse] = useState(null);
 
   const selectedRequirements = selectedCourse?.entryRequirements || {};
@@ -53,15 +57,28 @@ const CareerPathwayResults = () => {
   };
   const currentRank = levelRank[currentLevel] ?? -1;
 
-  // Backend supplies both views; keep local fallback for older cached state.
-  const nextStepResults = Array.isArray(nextStep)
+  // Backend supplies categorized views; keep local fallbacks for older cached state.
+  const recommendedResults = Array.isArray(recommendedNextSteps)
+    ? recommendedNextSteps
+    : Array.isArray(nextStep)
     ? nextStep
     : results.filter((c) => (levelRank[c.awardLevel] ?? -1) > currentRank);
+  const allEligibleResults = Array.isArray(allEligible) ? allEligible : results;
+  const alternativeResults = Array.isArray(alternativePathways)
+    ? alternativePathways
+    : results.filter((c) => (levelRank[c.awardLevel] ?? -1) <= currentRank);
+  const needsInfoResults = Array.isArray(needsInformation) ? needsInformation : [];
   const allLevelsResults = Array.isArray(allLevels) ? allLevels : results;
 
-  // NEXT STEP shows eligible higher-level opportunities.
-  // ALL LEVELS shows every relevant course with its eligibility status.
-  const filteredResults = showAllLevels ? allLevelsResults : nextStepResults;
+  const categoryMap = {
+    recommended: recommendedResults,
+    eligible: allEligibleResults,
+    alternatives: alternativeResults,
+    needs_info: needsInfoResults,
+    all_levels: allLevelsResults,
+  };
+  const filteredResults = categoryMap[activeCategory] || recommendedResults;
+  const showStatusBadges = activeCategory === "needs_info" || activeCategory === "all_levels";
 
   // Group results by award level for cleaner display
   const groupedResults = filteredResults.reduce((acc, course) => {
@@ -151,10 +168,8 @@ const CareerPathwayResults = () => {
               </h1>
               <p className="text-base text-primary-100 max-w-2xl font-medium">
                 {filteredResults.length > 0
-                  ? showAllLevels
-                    ? `Showing ${filteredResults.length} course${filteredResults.length !== 1 ? "s" : ""} across available award levels for ${formData.currentQualification || "your"} holders.`
-                    : `Found ${filteredResults.length} eligible next-step course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
-                  : "Here are courses you can explore based on your background."}
+                  ? `Showing ${filteredResults.length} course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
+                  : "Explore your eligible pathways, alternatives, and courses needing additional information."}
               </p>
             </div>
           </div>
@@ -163,41 +178,47 @@ const CareerPathwayResults = () => {
 
       <div className="relative z-20 max-w-6xl mx-auto px-4 -mt-8 pb-24 space-y-8">
         
-        {/* Filter Toggle (iOS Pill Style) */}
-        {(results.length > 0 || allLevelsResults.length > 0) && (
-          <div className="flex flex-col sm:flex-row items-center justify-between bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-4 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-center gap-3 px-2">
+        {/* Pathway Category Tabs */}
+        {(results.length > 0 || allLevelsResults.length > 0 || needsInfoResults.length > 0) && (
+          <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-4 space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex items-center gap-2 px-2">
               <div className="p-2 bg-primary-100 rounded-lg text-primary-600">
                 <Filter className="w-4 h-4" />
               </div>
               <span className="text-sm font-bold text-gray-700">
-                Showing {showAllLevels ? "all relevant courses with eligibility status" : "eligible next-step courses only"}
+                Pathway Categories
               </span>
             </div>
-            
-            <div className="bg-slate-100 p-1.5 rounded-2xl inline-flex relative w-full sm:w-auto shadow-inner border border-gray-200/50">
-              {/* Highlight Pill */}
-              <div 
-                className="absolute top-1.5 bottom-1.5 w-[calc(50%-0.375rem)] bg-white rounded-xl shadow-sm border border-gray-200/50 transition-transform duration-300 ease-out"
-                style={{ transform: showAllLevels ? "translateX(100%)" : "translateX(0)" }}
-              />
-              
-              <button
-                onClick={() => setShowAllLevels(false)}
-                className={`relative z-10 flex-1 sm:w-32 py-2 rounded-xl text-sm font-bold transition-colors duration-300 ${
-                  !showAllLevels ? "text-primary-700" : "text-gray-500 hover:text-gray-700"
-                }`}
-              >
-                Next Step
-              </button>
-              <button
-                onClick={() => setShowAllLevels(true)}
-                className={`relative z-10 flex-1 sm:w-32 py-2 rounded-xl text-sm font-bold transition-colors duration-300 ${
-                  showAllLevels ? "text-primary-700" : "text-gray-500 hover:text-gray-700"
-                }`}
-              >
-                All Levels
-              </button>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "recommended", label: "Recommended Next Steps", count: recommendedResults.length },
+                { id: "eligible", label: "All Eligible Courses", count: allEligibleResults.length },
+                { id: "alternatives", label: "Alternative Pathways", count: alternativeResults.length },
+                { id: "needs_info", label: "Needs Information", count: needsInfoResults.length },
+                { id: "all_levels", label: "All Courses (Status)", count: allLevelsResults.length },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveCategory(tab.id)}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold transition-all inline-flex items-center gap-2 border ${
+                    activeCategory === tab.id
+                      ? "bg-primary-600 text-white border-primary-600 shadow-md shadow-primary-600/20"
+                      : "bg-slate-50 text-gray-600 border-gray-200 hover:bg-slate-100"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs ${
+                      activeCategory === tab.id
+                        ? "bg-white/20 text-white"
+                        : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -275,7 +296,21 @@ const CareerPathwayResults = () => {
                           {course.name}
                         </h3>
 
-                        {showAllLevels && (
+                        {course.recommendationLabel && !showStatusBadges && (
+                          <div className="mb-3">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                                course.recommendationSource === "verified_pathway"
+                                  ? "bg-primary-50 text-primary-700 border-primary-200"
+                                  : "bg-slate-100 text-slate-700 border-slate-200"
+                              }`}
+                            >
+                              {course.recommendationLabel}
+                            </span>
+                          </div>
+                        )}
+
+                        {showStatusBadges && (
                           <div className="mb-3 space-y-1.5">
                             <span
                               className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ${getEligibilityBadge(course.eligibilityStatus).className}`}
@@ -328,22 +363,40 @@ const CareerPathwayResults = () => {
           </div>
         )}
 
-        {/* No next-step matches */}
-        {results.length > 0 && filteredResults.length === 0 && (
+        {/* Empty state for selected category when eligible or needs-info courses exist */}
+        {(results.length > 0 || needsInfoResults.length > 0 || allLevelsResults.length > 0) && filteredResults.length === 0 && (
           <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-12 text-center relative z-10 animate-in fade-in zoom-in-95 duration-500">
             <div className="w-20 h-20 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-gray-100 shadow-sm">
               <SearchX className="w-10 h-10 text-gray-400" />
             </div>
-            <h2 className="text-2xl font-extrabold text-gray-900 mb-2">No next-step courses found</h2>
+            <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
+              {activeCategory === "recommended"
+                ? "No next-step courses found"
+                : "No courses in this category"}
+            </h2>
             <p className="text-gray-500 text-base max-w-md mx-auto mb-8 font-medium">
-              We did not find any strictly higher-level courses for your {formData.currentQualification || "current"} qualification. However, you may still qualify for same-level options.
+              {activeCategory === "recommended" && needsInfoResults.length > 0
+                ? `You have ${needsInfoResults.length} course${needsInfoResults.length !== 1 ? "s" : ""} needing additional information or manual verification.`
+                : "Switch to All Eligible Courses, Alternative Pathways, or Needs Information to view other options."}
             </p>
-            <button
-              onClick={() => setShowAllLevels(true)}
-              className="px-8 py-3.5 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-all hover:-translate-y-0.5 shadow-lg shadow-primary-600/30"
-            >
-              View Available Courses
-            </button>
+            <div className="flex flex-wrap justify-center gap-3">
+              {allEligibleResults.length > 0 && (
+                <button
+                  onClick={() => setActiveCategory("eligible")}
+                  className="px-6 py-3 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-600/30"
+                >
+                  View All Eligible ({allEligibleResults.length})
+                </button>
+              )}
+              {needsInfoResults.length > 0 && (
+                <button
+                  onClick={() => setActiveCategory("needs_info")}
+                  className="px-6 py-3 rounded-xl bg-amber-500 text-white font-bold hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/30"
+                >
+                  View Needs Information ({needsInfoResults.length})
+                </button>
+              )}
+            </div>
           </div>
         )}
 
