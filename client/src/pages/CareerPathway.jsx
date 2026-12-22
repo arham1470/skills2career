@@ -57,7 +57,7 @@ const alSubjects = [
   "Health Science",
   "Engineering Technology",
   "Science for Technology",
-  "Bio Systems Technology",
+  "Biosystems Technology",
 ];
 
 const fieldsOfStudy = [

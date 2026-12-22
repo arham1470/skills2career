@@ -2600,3 +2600,102 @@ test("acceptHigherQualifications still enforces mandatory A/L subject prerequisi
     OUTCOMES.ELIGIBLE
   );
 });
+
+test("broad Science and Technology student streams match specific stream courses when subjects match", () => {
+  const engineering = makeCourse({
+    name: "BSc (Hons) Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 3,
+      alMandatorySubjects: ["Combined Mathematics"],
+      alSubjectCombinations: [["Combined Mathematics", "Physics"]],
+    },
+  });
+
+  const nursing = makeCourse({
+    name: "BSc in Nursing",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Biological Science",
+      alPasses: 3,
+      alMandatorySubjects: ["Biology"],
+    },
+  });
+
+  // Broad "Science" student with Combined Maths + Physics matches Engineering, not Nursing
+  const sciencePhysicalStudent = {
+    currentQualification: "A/L",
+    alStream: "Science",
+    alPasses: 3,
+    alSubjects: ["Combined Mathematics", "Physics", "Chemistry"],
+  };
+  assert.equal(
+    evaluateCourseRequirements(engineering, sciencePhysicalStudent).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(nursing, sciencePhysicalStudent).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+
+  // Broad "Technology" student matches Biosystems Technology course
+  const agriTech = makeCourse({
+    name: "BTech in Biosystems",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Biosystems Technology",
+      alPasses: 2,
+      alMandatorySubjects: ["Biosystems Technology"],
+    },
+  });
+  assert.equal(
+    evaluateCourseRequirements(agriTech, {
+      currentQualification: "A/L",
+      alStream: "Technology",
+      alPasses: 2,
+      alSubjects: ["Bio Systems Technology", "Science for Technology"],
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+});
+
+test("Sri Lankan A/L and O/L subject aliases normalize consistently", () => {
+  const courseWithAliases = makeCourse({
+    name: "BSc Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Physical Science",
+      alPasses: 2,
+      alMandatorySubjects: ["Combined Maths"],
+      alSubjectCombinations: [["Combined Maths", "Physics"]],
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(courseWithAliases, {
+      currentQualification: "A/L",
+      alStream: "Physical Science",
+      alPasses: 3,
+      alSubjects: ["Combined Mathematics", "Physics", "Chemistry"],
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+
+  const olCourse = makeCourse({
+    name: "Diploma in IT",
+    awardLevel: "Diploma",
+    entryRequirements: {
+      olPasses: 6,
+      olMandatorySubjects: ["Maths", "English Language"],
+    },
+  });
+  assert.equal(
+    evaluateCourseRequirements(olCourse, {
+      currentQualification: "O/L",
+      olPasses: 6,
+      olMandatorySubjects: ["Mathematics", "English"],
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+});

@@ -45,7 +45,7 @@ const alSubjectOptions = [
   "English",
   "Engineering Technology",
   "Science for Technology",
-  "Bio Systems Technology",
+  "Biosystems Technology",
 ];
 const olSubjects = [
   "Mathematics", "Science", "English", "Sinhala", "Tamil",

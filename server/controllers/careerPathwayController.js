@@ -38,8 +38,33 @@ function toFiniteNumber(value) {
   return Number.isFinite(num) ? num : null;
 }
 
+const SUBJECT_ALIASES = {
+  "maths": "mathematics",
+  "math": "mathematics",
+  "combined maths": "combined mathematics",
+  "combined math": "combined mathematics",
+  "higher maths": "higher mathematics",
+  "higher math": "higher mathematics",
+  "bio systems technology": "biosystems technology",
+  "bst": "biosystems technology",
+  "engineering tech": "engineering technology",
+  "et": "engineering technology",
+  "sft": "science for technology",
+  "information technology": "ict",
+  "information and communication technology": "ict",
+  "information & communication technology": "ict",
+  "english language": "english",
+  "sinhala language": "sinhala",
+  "tamil language": "tamil",
+};
+
 function normalizeSubject(subject) {
-  return String(subject).trim().toLowerCase();
+  const normalized = String(subject)
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ");
+  return SUBJECT_ALIASES[normalized] || normalized;
 }
 
 const STREAM_ALIASES = {
@@ -76,12 +101,18 @@ function streamMatches(requiredStream, studentStream) {
   if (!student) return false;
   if (required === student) return true;
 
-  // Broad streams cover their specific Sri Lankan stream variants
+  // Broad streams and their specific Sri Lankan stream variants are compatible
   if (required === "science") {
     return student === "biological science" || student === "physical science";
   }
+  if (student === "science") {
+    return required === "biological science" || required === "physical science";
+  }
   if (required === "technology") {
     return student === "engineering technology" || student === "biosystems technology";
+  }
+  if (student === "technology") {
+    return required === "engineering technology" || required === "biosystems technology";
   }
   return false;
 }
