@@ -215,7 +215,7 @@ CLOUDINARY_API_SECRET=your_api_secret
 
 ## 🧪 Sample Test Accounts
 
-Run `npm run seed` inside `server/` to create/update the demo dataset. Re-running is safe (it upserts existing records).
+Run `npm run seed` inside `server/` to create/update the demo dataset. Re-running is non-destructive (it upserts seeded records by stable identifiers and preserves administrator-created courses and institutions; pass `--reset` only for an intentional full reset).
 
 | Role | Email | Password | Notes |
 |------|-------|----------|-------|
@@ -230,7 +230,7 @@ Run `npm run seed` inside `server/` to create/update the demo dataset. Re-runnin
 | Seeker | `seeker4@test.com` | `Test@123` | QA profile |
 | Seeker | `seeker5@test.com` | `Test@123` | Minimal fresh profile (fewer skills, no education/experience) |
 
-Seeded data includes 4 companies, 13 internships (Active, Closed, Draft), applications in every status (Pending, Shortlisted, Selected, Rejected), 5 interviews (walk-in + Zoom, Scheduled + Completed), notifications for all roles, 2 chat conversations with messages, and 10 institutions with 40 courses for the Career Pathway tool.
+Seeded data includes 4 companies, 13 internships (Active, Closed, Draft), applications in every status (Pending, Shortlisted, Selected, Rejected), 5 interviews (walk-in + Zoom, Scheduled + Completed), notifications for all roles, 2 chat conversations with messages, and 10 institutions with 52 courses for the Career Pathway tool.
 
 ---
 
@@ -253,6 +253,13 @@ Seeded data includes 4 companies, 13 internships (Active, Closed, Draft), applic
 
 ### Real-time (`Socket.io`)
 - `join_room`, `send_message`, `receive_message`
+
+### Career Pathway & Courses (`/api/career-pathway`, `/api/courses`, `/api/pathway-relationships`)
+- `POST /api/career-pathway/match` - Evaluate eligibility & return categorized pathways (`recommendedNextSteps`, `allEligible`, `alternativePathways`, `needsInformation`, `suggestions`)
+- `GET /api/career-pathway/levels` - List supported qualification levels (`O/L` through `PhD`)
+- `GET /api/courses/public` - List published active courses
+- `GET /api/courses/campus/my`, `POST /api/courses/:id/submit`, `POST /api/courses/:id/review` - Campus submission & admin approval workflow
+- `GET/POST/DELETE /api/pathway-relationships` - Manage verified educational pathway relationships
 
 ---
 
