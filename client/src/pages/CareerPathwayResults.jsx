@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, X, MapPin, Clock, Award, CheckCircle, ListChecks } from "lucide-react";
 import Button from "../components/ui/Button";
+import { sortAwardLevels } from "../utils/pathwaySorting";
 
 const CareerPathwayResults = () => {
   const location = useLocation();
@@ -88,19 +89,7 @@ const CareerPathwayResults = () => {
     return acc;
   }, {});
 
-  const levelOrder = [
-    "PhD",
-    "Master",
-    "Postgraduate Diploma",
-    "Bachelor",
-    "HND",
-    "Diploma",
-    "Certificate",
-    "Foundation",
-  ];
-  const sortedLevels = Object.keys(groupedResults).sort(
-    (a, b) => (levelOrder.indexOf(b) - levelOrder.indexOf(a))
-  );
+  const sortedLevels = sortAwardLevels(Object.keys(groupedResults));
 
   const getEligibilityBadge = (status) => {
     if (status === "NEEDS_INFORMATION") {

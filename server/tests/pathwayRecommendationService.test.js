@@ -298,3 +298,33 @@ test("recommendPathways separates Recommended Next Steps, All Eligible, Alternat
     result.allEligibleCourses.every((c) => c.eligibilityStatus === OUTCOMES.ELIGIBLE)
   );
 });
+
+test("frontend sortAwardLevels matches backend highest-first award ordering", async () => {
+  const { sortAwardLevels } = await import(
+    "../../client/src/utils/pathwaySorting.js"
+  );
+
+  const sorted = sortAwardLevels([
+    "Foundation",
+    "Diploma",
+    "Other",
+    "HND",
+    "Bachelor",
+    "Master",
+    "PhD",
+    "Certificate",
+    "Postgraduate Diploma",
+  ]);
+
+  assert.deepEqual(sorted, [
+    "PhD",
+    "Master",
+    "Postgraduate Diploma",
+    "Bachelor",
+    "HND",
+    "Diploma",
+    "Certificate",
+    "Foundation",
+    "Other",
+  ]);
+});
