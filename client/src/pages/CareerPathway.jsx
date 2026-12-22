@@ -12,6 +12,9 @@ const currentQualifications = [
   { value: "Diploma", label: "Diploma", desc: "Diploma or equivalent", icon: BookOpen },
   { value: "HND", label: "HND (Higher National Diploma)", desc: "HND or equivalent", icon: BookOpen },
   { value: "Bachelor", label: "Bachelor's Degree", desc: "Undergraduate degree", icon: Building2 },
+  { value: "Postgraduate Diploma", label: "Postgraduate Diploma", desc: "Postgraduate diploma (PGDip)", icon: GraduationCap },
+  { value: "Master", label: "Master's Degree", desc: "MSc, MBA, MA or equivalent", icon: GraduationCap },
+  { value: "PhD", label: "PhD / Doctorate", desc: "Doctoral degree", icon: GraduationCap },
 ];
 
 const olSubjects = [
@@ -207,7 +210,7 @@ const CareerPathway = () => {
       if (formData.alPasses !== "") items.push({ label: "A/L Passes", value: `${formData.alPasses} passes` });
       if (formData.alSubjects.length > 0) items.push({ label: "Subjects", value: formData.alSubjects.join(", ") });
     }
-    if (["Diploma", "HND", "Bachelor"].includes(formData.currentQualification)) {
+    if (["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(formData.currentQualification)) {
       if (formData.qualificationName) items.push({ label: "Qualification", value: formData.qualificationName });
       if (formData.awardingBody) items.push({ label: "Awarding Body", value: formData.awardingBody });
       if (formData.fieldOfStudy) items.push({ label: "Field", value: formData.fieldOfStudy });
@@ -460,7 +463,7 @@ const CareerPathway = () => {
                     )}
 
                     {/* Higher Education Fields */}
-                    {["Diploma", "HND", "Bachelor"].includes(formData.currentQualification) && (
+                    {["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(formData.currentQualification) && (
                       <div className="space-y-6">
                         <div>
                           <label className="block text-sm font-bold text-gray-800 mb-2">Qualification Name (Optional)</label>

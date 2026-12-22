@@ -2767,3 +2767,77 @@ test("Course schema rejects contradictory openEntry with structured requirements
   });
   assert.equal(validOpen.validateSync(), undefined);
 });
+
+test("postgraduate student qualifications are accepted and progress to PhD", async () => {
+  const courses = [
+    makeCourse({
+      name: "MSc in Data Science",
+      awardLevel: "Master",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor", "Postgraduate Diploma"],
+        gpa: 2.5,
+        acceptedFields: ["IT / Computing"],
+      },
+    }),
+    makeCourse({
+      name: "PhD in Computer Science",
+      awardLevel: "PhD",
+      entryRequirements: {
+        qualificationTypes: ["Master"],
+        minimumQualification: "Master",
+        gpa: 3.0,
+        acceptedFields: ["IT / Computing"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const masterRes = await callMatch({
+      currentQualification: "Master",
+      gpa: 3.5,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(masterRes.statusCode, 200);
+    assert.deepEqual(
+      masterRes.body.nextStep.map((c) => c.name),
+      ["PhD in Computer Science"]
+    );
+
+    const pgDipRes = await callMatch({
+      currentQualification: "Postgraduate Diploma",
+      gpa: 3.0,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(pgDipRes.statusCode, 200);
+    assert.equal(pgDipRes.body.count, 1);
+    assert.equal(pgDipRes.body.courses[0].name, "MSc in Data Science");
+
+    const bachelorRes = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 3.5,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.equal(bachelorRes.statusCode, 200);
+    assert.deepEqual(
+      bachelorRes.body.nextStep.map((c) => c.name),
+      ["MSc in Data Science"]
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("Course schema supports Postgraduate Diploma, Master and PhD in qualificationTypes and minimumQualification", () => {
+  const phdCourse = new Course({
+    name: "PhD in Engineering",
+    institution: new mongoose.Types.ObjectId(),
+    awardLevel: "PhD",
+    entryRequirements: {
+      qualificationTypes: ["Postgraduate Diploma", "Master", "PhD"],
+      minimumQualification: "Master",
+      gpa: 3.0,
+    },
+  });
+  assert.equal(phdCourse.validateSync(), undefined);
+});

@@ -18,9 +18,19 @@ const QUALIFICATION_RANK = {
   "Diploma": 2,
   "HND": 3,
   "Bachelor": 4,
+  "Postgraduate Diploma": 5,
+  "Master": 5,
+  "PhD": 6,
 };
 
-const HIGHER_ED_QUALIFICATIONS = new Set(["Diploma", "HND", "Bachelor"]);
+const HIGHER_ED_QUALIFICATIONS = new Set([
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+]);
 const VALID_STUDENT_QUALIFICATIONS = Object.keys(QUALIFICATION_RANK);
 
 function validateStudentInput(body = {}) {
@@ -934,14 +944,7 @@ exports.matchCourses = async (req, res) => {
       "Master": 5,
       "PhD": 6,
     };
-    const userLevelOrder = {
-      "O/L": 0,
-      "A/L": 1,
-      "Diploma": 2,
-      "HND": 3,
-      "Bachelor": 4,
-    };
-    const currentRank = userLevelOrder[currentQualification] ?? 0;
+    const currentRank = QUALIFICATION_RANK[currentQualification] ?? 0;
     const isNextStepAward = (awardLevel) =>
       (levelOrder[awardLevel] ?? 0) > currentRank;
     const isRelevantFallbackAward = (awardLevel) =>
@@ -1045,7 +1048,16 @@ exports.matchCourses = async (req, res) => {
 
 exports.getEducationLevels = async (req, res) => {
   try {
-    const levels = ["O/L", "A/L", "HND", "Bachelor", "Diploma"];
+    const levels = [
+      "O/L",
+      "A/L",
+      "Diploma",
+      "HND",
+      "Bachelor",
+      "Postgraduate Diploma",
+      "Master",
+      "PhD",
+    ];
     res.json({ success: true, levels });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

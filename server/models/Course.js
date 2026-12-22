@@ -11,9 +11,29 @@ const AWARD_LEVELS = [
   "PhD",
 ];
 
-const QUALIFICATION_TYPES = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
+const QUALIFICATION_TYPES = [
+  "O/L",
+  "A/L",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+  "Any",
+];
 
-const MINIMUM_QUALIFICATIONS = ["O/L", "A/L", "Diploma", "HND", "Bachelor", null];
+const MINIMUM_QUALIFICATIONS = [
+  "O/L",
+  "A/L",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+  null,
+];
 
 const AL_STREAMS = [
   "Arts",

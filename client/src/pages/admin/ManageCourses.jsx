@@ -76,8 +76,27 @@ const studyModes = [
   "Distance Learning",
 ];
 
-const qualificationTypes = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
-const minimumQualificationOptions = ["O/L", "A/L", "Diploma", "HND", "Bachelor"];
+const qualificationTypes = [
+  "O/L",
+  "A/L",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+  "Any",
+];
+const minimumQualificationOptions = [
+  "O/L",
+  "A/L",
+  "Diploma",
+  "HND",
+  "Bachelor",
+  "Postgraduate Diploma",
+  "Master",
+  "PhD",
+];
 
 const commonQualificationNames = [
   "Pearson HND",
@@ -859,7 +878,7 @@ const ManageCourses = () => {
                   )}
 
                   {(["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(form.awardLevel) ||
-                    form.entryRequirements.qualificationTypes.some((q) => ["Diploma", "HND", "Bachelor"].includes(q))) && (
+                    form.entryRequirements.qualificationTypes.some((q) => ["Diploma", "HND", "Bachelor", "Postgraduate Diploma", "Master", "PhD"].includes(q))) && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min GPA Required</label>
