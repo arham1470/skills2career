@@ -299,8 +299,11 @@ const CareerPathwayResults = () => {
                         {/* Skills */}
                         <p className="text-sm text-gray-600 mb-4 line-clamp-2 leading-relaxed">
                           <span className="font-bold text-gray-900">Skills:</span>{" "}
-                          {course.entryRequirements?.acceptedFields?.length && course.entryRequirements.acceptedFields[0] !== "Any"
-                            ? course.entryRequirements.acceptedFields.join(", ")
+                          {!course.entryRequirements?.acceptsAnyField &&
+                          course.entryRequirements?.acceptedFields?.some((f) => f && f !== "Any")
+                            ? course.entryRequirements.acceptedFields
+                                .filter((f) => f && f !== "Any")
+                                .join(", ")
                             : course.description || "Relevant industry skills and certification pathways."}
                         </p>
 
@@ -724,8 +727,11 @@ const CareerPathwayResults = () => {
                       <Award className="w-5 h-5 text-primary-600" /> Accepted Fields / Skills
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {selectedCourse.entryRequirements?.acceptedFields?.length && selectedCourse.entryRequirements.acceptedFields[0] !== "Any"
-                        ? selectedCourse.entryRequirements.acceptedFields.map((f) => (
+                      {!selectedCourse.entryRequirements?.acceptsAnyField &&
+                      selectedCourse.entryRequirements?.acceptedFields?.some((f) => f && f !== "Any")
+                        ? selectedCourse.entryRequirements.acceptedFields
+                            .filter((f) => f && f !== "Any")
+                            .map((f) => (
                             <span key={f} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border-2 border-gray-100 text-gray-700 shadow-sm">
                               {f}
                             </span>

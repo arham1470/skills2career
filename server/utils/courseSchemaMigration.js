@@ -67,6 +67,7 @@ function buildEntryRequirements(course) {
         : [];
     })(),
     gpa: er.gpa ?? legacyReq.gpa ?? null,
+    acceptsAnyField: Boolean(er.acceptsAnyField),
     acceptedFields:
       Array.isArray(acceptedFields) && acceptedFields.length > 0
         ? [...acceptedFields]

@@ -110,6 +110,7 @@ const ManageCourses = () => {
     gpa: "",
     minCredits: "",
     acceptedQualificationLevels: [],
+    acceptsAnyField: false,
     acceptedFields: ["Any"],
     requiredField: "Any",
     otherRequirements: "",
@@ -202,6 +203,7 @@ const ManageCourses = () => {
         gpa: er.gpa?.toString() || "",
         minCredits: er.minCredits?.toString() || "",
         acceptedQualificationLevels: er.acceptedQualificationLevels || [],
+        acceptsAnyField: Boolean(er.acceptsAnyField),
         acceptedFields: er.acceptedFields || ["Any"],
         requiredField: er.requiredField || "Any",
         otherRequirements: er.otherRequirements || "",
@@ -278,6 +280,7 @@ const ManageCourses = () => {
           gpa: er.gpa !== "" ? parseFloat(er.gpa) : null,
           minCredits: er.minCredits !== "" ? parseFloat(er.minCredits) : null,
           acceptedQualificationLevels: er.acceptedQualificationLevels || [],
+          acceptsAnyField: Boolean(er.acceptsAnyField),
           acceptedFields: er.acceptedFields?.length ? er.acceptedFields : ["Any"],
           requiredField: er.requiredField || "Any",
         },
@@ -885,14 +888,24 @@ const ManageCourses = () => {
                               type="button"
                               onClick={() => {
                                 setForm((prev) => {
-                                  const exists = prev.entryRequirements.acceptedFields.includes(f);
+                                  const current = prev.entryRequirements.acceptedFields || [];
+                                  const exists = current.includes(f);
+                                  let nextFields;
+                                  if (f === "Any") {
+                                    nextFields = exists ? [] : ["Any"];
+                                  } else {
+                                    const withoutAny = current.filter((x) => x !== "Any");
+                                    nextFields = exists
+                                      ? withoutAny.filter((x) => x !== f)
+                                      : [...withoutAny, f];
+                                  }
+                                  if (nextFields.length === 0) nextFields = ["Any"];
                                   return {
                                     ...prev,
                                     entryRequirements: {
                                       ...prev.entryRequirements,
-                                      acceptedFields: exists
-                                        ? prev.entryRequirements.acceptedFields.filter((x) => x !== f)
-                                        : [...prev.entryRequirements.acceptedFields, f],
+                                      acceptsAnyField: nextFields.includes("Any"),
+                                      acceptedFields: nextFields,
                                     },
                                   };
                                 });

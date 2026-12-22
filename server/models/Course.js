@@ -130,6 +130,11 @@ const entryRequirementsSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Explicit flag indicating any prior field of study is accepted
+    acceptsAnyField: {
+      type: Boolean,
+      default: false,
+    },
     acceptedFields: {
       type: [String],
       default: ["Any"],

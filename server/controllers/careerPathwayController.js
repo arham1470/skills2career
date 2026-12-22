@@ -430,38 +430,58 @@ function evaluateFieldRequirement(fields, rawField) {
   const acceptedFields =
     Array.isArray(fields) && fields.length > 0 ? fields : ["Any"];
   const providedField = typeof rawField === "string" ? rawField.trim() : "";
-  const acceptsAny = acceptedFields.includes("Any");
+  const acceptsAny =
+    acceptedFields.length === 1 && acceptedFields[0] === "Any";
 
   if (acceptsAny) {
     return eligibleResult(providedField ? ["Any field accepted"] : []);
   }
 
-  if (!providedField) {
+  if (!providedField || providedField === "Any") {
     return needsInformationResult("Field of study is required");
   }
-  if (!acceptedFields.includes(providedField)) {
+
+  const normalizedAccepted = acceptedFields.map((f) =>
+    String(f).trim().toLowerCase()
+  );
+  if (!normalizedAccepted.includes(providedField.toLowerCase())) {
     return notEligibleResult();
   }
   return eligibleResult([`${providedField} background accepted`]);
 }
 
 function hasSpecificFieldRequirement(req) {
+  if (req.acceptsAnyField === true) return false;
   const accepted = Array.isArray(req.acceptedFields)
     ? req.acceptedFields.filter(Boolean)
     : [];
   const hasSpecificAccepted = accepted.some((field) => field !== "Any");
-  return hasSpecificAccepted || (req.requiredField && req.requiredField !== "Any");
+  return (
+    hasSpecificAccepted || Boolean(req.requiredField && req.requiredField !== "Any")
+  );
 }
 
 function resolveAcceptedFields(req) {
+  if (req.acceptsAnyField === true) return ["Any"];
+
   const accepted = Array.isArray(req.acceptedFields)
     ? req.acceptedFields.filter(Boolean)
     : [];
-  const hasSpecificAccepted = accepted.some((field) => field !== "Any");
+  const specificAccepted = accepted.filter((field) => field !== "Any");
 
-  if (hasSpecificAccepted) return accepted;
+  if (specificAccepted.length > 0) {
+    if (
+      req.requiredField &&
+      req.requiredField !== "Any" &&
+      !specificAccepted.includes(req.requiredField)
+    ) {
+      return [...specificAccepted, req.requiredField];
+    }
+    return specificAccepted;
+  }
+
   if (req.requiredField && req.requiredField !== "Any") return [req.requiredField];
-  return accepted.length > 0 ? accepted : ["Any"];
+  return ["Any"];
 }
 
 function hasConfiguredRequirements(req) {
@@ -617,6 +637,8 @@ function evaluateCourseRequirements(course, student) {
   // 5. Field of study
   if (hasFieldReqs) {
     acc.apply(evaluateFieldRequirement(resolveAcceptedFields(req), fieldOfStudy));
+  } else if (req.acceptsAnyField === true) {
+    acc.apply(evaluateFieldRequirement(["Any"], fieldOfStudy));
   }
 
   // 6. Credit value (applicable only to higher-education qualifications)

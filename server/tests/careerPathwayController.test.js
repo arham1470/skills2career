@@ -2370,3 +2370,67 @@ test("O/L and A/L students cannot unlock GPA-only Bachelor courses even if gpa i
   });
   assert.equal(alWithGpaSpoof.outcome, OUTCOMES.NOT_ELIGIBLE);
 });
+
+test("Any in acceptedFields does not override specific field or requiredField restrictions", () => {
+  const csCourse = makeCourse({
+    name: "BSc (Hons) Computer Science",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["Diploma", "HND"],
+      gpa: 2.5,
+      acceptedFields: ["IT / Computing", "Software Engineering", "Any"],
+      requiredField: "IT / Computing",
+    },
+  });
+
+  const matchingField = evaluateCourseRequirements(csCourse, {
+    currentQualification: "Diploma",
+    gpa: 3.0,
+    fieldOfStudy: "IT / Computing",
+  });
+  assert.equal(matchingField.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(matchingField.reasons.includes("IT / Computing background accepted"));
+
+  const matchingSecondaryField = evaluateCourseRequirements(csCourse, {
+    currentQualification: "HND",
+    gpa: 3.0,
+    fieldOfStudy: "Software Engineering",
+  });
+  assert.equal(matchingSecondaryField.outcome, OUTCOMES.ELIGIBLE);
+
+  const wrongField = evaluateCourseRequirements(csCourse, {
+    currentQualification: "Diploma",
+    gpa: 3.0,
+    fieldOfStudy: "Arts / Humanities",
+  });
+  assert.equal(wrongField.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const studentSentAny = evaluateCourseRequirements(csCourse, {
+    currentQualification: "Diploma",
+    gpa: 3.0,
+    fieldOfStudy: "Any",
+  });
+  assert.equal(studentSentAny.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(studentSentAny.missingInformation.includes("Field of study is required"));
+});
+
+test("explicit acceptsAnyField flag allows any field of study", () => {
+  const openFieldCourse = makeCourse({
+    name: "MBA",
+    awardLevel: "Master",
+    entryRequirements: {
+      qualificationTypes: ["Bachelor"],
+      gpa: 2.5,
+      acceptsAnyField: true,
+      acceptedFields: ["Business / Management", "Any"],
+    },
+  });
+
+  const artsHolder = evaluateCourseRequirements(openFieldCourse, {
+    currentQualification: "Bachelor",
+    gpa: 3.0,
+    fieldOfStudy: "Arts / Humanities",
+  });
+  assert.equal(artsHolder.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(artsHolder.reasons.includes("Any field accepted"));
+});
