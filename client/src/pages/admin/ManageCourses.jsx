@@ -367,12 +367,27 @@ const ManageCourses = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to deactivate this course?")) return;
+    if (!window.confirm("Are you sure you want to archive this course?")) return;
     try {
       await api.delete(`/courses/${id}`);
       fetchData();
     } catch (error) {
       console.error("Failed to delete course:", error);
+    }
+  };
+
+  const handleReview = async (courseId, action) => {
+    try {
+      let reason = "";
+      if (action === "reject") {
+        reason = window.prompt("Enter rejection reason:") || "";
+        if (!reason.trim()) return;
+      }
+      await api.post(`/courses/${courseId}/review`, { action, reason });
+      fetchData();
+    } catch (error) {
+      console.error("Failed to review course:", error);
+      alert(error.response?.data?.message || "Failed to review course");
     }
   };
 
@@ -450,12 +465,40 @@ const ManageCourses = () => {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${course.isActive ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
-                      {course.isActive ? "Active" : "Inactive"}
-                    </span>
+                    {(() => {
+                      const status = course.status || (course.isActive ? "published" : "archived");
+                      const badgeStyles = {
+                        published: "bg-emerald-50 text-emerald-700",
+                        submitted: "bg-amber-50 text-amber-700",
+                        draft: "bg-slate-100 text-slate-700",
+                        rejected: "bg-red-50 text-red-700",
+                        archived: "bg-gray-100 text-gray-500",
+                      };
+                      return (
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${badgeStyles[status] || "bg-gray-100 text-gray-600"}`}>
+                          {status}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
+                      {(course.status === "submitted" || course.status === "draft") && (
+                        <>
+                          <button
+                            onClick={() => handleReview(course._id, "approve")}
+                            className="px-2 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => handleReview(course._id, "reject")}
+                            className="px-2 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
                       <button onClick={() => openEdit(course)} className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
                         <Pencil className="w-4 h-4" />
                       </button>

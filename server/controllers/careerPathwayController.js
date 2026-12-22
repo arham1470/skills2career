@@ -923,8 +923,15 @@ exports.matchCourses = async (req, res) => {
       return res.status(400).json({ success: false, message: validationError });
     }
 
-    // Query ALL active courses — we filter by eligibility, not by level
-    const courses = await Course.find({ isActive: true }).populate("institution", "name location image ugcRecognized tvecRegistered recognitionSource");
+    // Query published active courses only — draft, submitted, rejected and archived courses
+    // must not appear in public pathway matching.
+    const courses = await Course.find({
+      isActive: true,
+      status: "published",
+    }).populate(
+      "institution",
+      "name location image ugcRecognized tvecRegistered recognitionSource"
+    );
 
     const student = sanitizeStudentProfile(req.body);
 
@@ -954,6 +961,7 @@ exports.matchCourses = async (req, res) => {
       .map(([level]) => level);
 
     for (const course of courses) {
+      if (course.status && course.status !== "published") continue;
       // Eligibility is decided solely by the course's actual entry requirements.
       const evaluation = evaluateCourseRequirements(course, student);
       const courseData = course.toObject();

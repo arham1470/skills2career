@@ -4,6 +4,7 @@ const { verifyToken, requireRole } = require("../middleware/auth");
 const {
   getInstitutions,
   getAllInstitutions,
+  getMyInstitutions,
   getInstitution,
   createInstitution,
   updateInstitution,
@@ -13,6 +14,9 @@ const {
 // Public routes
 router.get("/public", getInstitutions);
 router.get("/public/:id", getInstitution);
+
+// Campus + Admin managed institutions
+router.get("/my", verifyToken, requireRole("campus", "admin"), getMyInstitutions);
 
 // Admin protected routes
 router.get("/", verifyToken, requireRole("admin"), getAllInstitutions);

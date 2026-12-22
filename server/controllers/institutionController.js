@@ -18,6 +18,21 @@ exports.getAllInstitutions = async (req, res) => {
   }
 };
 
+exports.getMyInstitutions = async (req, res) => {
+  try {
+    const filter =
+      req.user.role === "admin"
+        ? {}
+        : {
+            $or: [{ owner: req.user._id }, { managers: req.user._id }],
+          };
+    const institutions = await Institution.find(filter).sort({ name: 1 });
+    res.json({ success: true, institutions });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.getInstitution = async (req, res) => {
   try {
     const institution = await Institution.findById(req.params.id);
@@ -41,6 +56,8 @@ exports.createInstitution = async (req, res) => {
       ugcRecognized,
       tvecRegistered,
       recognitionSource,
+      owner,
+      managers,
     } = req.body;
     const institution = await Institution.create({
       name,
@@ -51,6 +68,8 @@ exports.createInstitution = async (req, res) => {
       ugcRecognized,
       tvecRegistered,
       recognitionSource,
+      owner: owner || null,
+      managers: Array.isArray(managers) ? managers : [],
     });
     res.status(201).json({ success: true, institution });
   } catch (error) {

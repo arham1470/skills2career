@@ -71,6 +71,8 @@ const STUDY_MODES = [
   null,
 ];
 
+const COURSE_STATUSES = ["draft", "submitted", "published", "rejected", "archived"];
+
 const entryRequirementsSchema = new mongoose.Schema(
   {
     // Administrator explicitly confirms the course has no admission requirements
@@ -312,6 +314,39 @@ const courseSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    status: {
+      type: String,
+      enum: COURSE_STATUSES,
+      default: "published",
+    },
+    submittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewNotes: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    rejectionReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -329,6 +364,7 @@ Course.AL_STREAMS = AL_STREAMS;
 Course.FIELDS_OF_STUDY = FIELDS_OF_STUDY;
 Course.MEDIUM_OF_INSTRUCTION = MEDIUM_OF_INSTRUCTION;
 Course.STUDY_MODES = STUDY_MODES;
+Course.COURSE_STATUSES = COURSE_STATUSES;
 Course.validateEntryRequirementsConfig = validateEntryRequirementsConfig;
 
 module.exports = Course;
