@@ -102,6 +102,54 @@ function hasALRequirements(req) {
   );
 }
 
+/**
+ * Convert verified A/L pass conditions stored in free-text `otherRequirements`
+ * into structured A/L entry requirements without inventing unverified rules.
+ */
+function normalizeEntryRequirements(rawReq = {}) {
+  const req = { ...rawReq };
+  if (hasALRequirements(req) || typeof req.otherRequirements !== "string") {
+    return req;
+  }
+
+  const text = req.otherRequirements.trim();
+  if (!text) return req;
+
+  // Match verified patterns like:
+  // - "3 passes in A/L (any stream)"
+  // - "3 passes in A/L"
+  // - "A/L with 3 passes" / "A/L 3 passes"
+  // - "3 passes in A/L + defence clearance"
+  const pureMatch = text.match(
+    /^(?:(\d)\s+passes\s+in\s+A\/L(?:\s*\(any\s+stream\))?|A\/L\s+(?:with\s+)?(\d)\s+passes(?:\s*\(any\s+stream\))?)$/i
+  );
+  if (pureMatch) {
+    const passes = Number(pureMatch[1] || pureMatch[2]);
+    if (passes >= 1 && passes <= 4) {
+      req.alStream = "Any";
+      req.alPasses = passes;
+      req.otherRequirements = "";
+      return req;
+    }
+  }
+
+  const compoundMatch = text.match(
+    /^(?:(\d)\s+passes\s+in\s+A\/L(?:\s*\(any\s+stream\))?|A\/L\s+(?:with\s+)?(\d)\s+passes)\s*\+\s*(.+)$/i
+  );
+  if (compoundMatch) {
+    const passes = Number(compoundMatch[1] || compoundMatch[2]);
+    const remainder = compoundMatch[3].trim();
+    if (passes >= 1 && passes <= 4) {
+      req.alStream = "Any";
+      req.alPasses = passes;
+      req.otherRequirements = remainder;
+      return req;
+    }
+  }
+
+  return req;
+}
+
 function eligibleResult(reasons = []) {
   return { outcome: OUTCOMES.ELIGIBLE, reasons, missingInformation: [] };
 }
@@ -540,8 +588,8 @@ function evaluateCourseRequirements(course, student) {
     qualificationLevel,
   } = student;
 
-  const req = course.entryRequirements || {};
-  const requirementsStatus = getRequirementsStatus(course);
+  const req = normalizeEntryRequirements(course.entryRequirements || {});
+  const requirementsStatus = getRequirementsStatus({ ...course, entryRequirements: req });
 
   if (requirementsStatus === REQUIREMENTS_STATUS.OPEN_ENTRY) {
     return {
@@ -634,10 +682,19 @@ function evaluateCourseRequirements(course, student) {
     }
   }
 
-  // 5. Field of study
-  if (hasFieldReqs) {
+  // 5. Field of study (for dual-entry A/L + GPA courses, fieldOfStudy applies to higher-ed entrants)
+  const hasProvidedField =
+    typeof fieldOfStudy === "string" && fieldOfStudy.trim().length > 0;
+  const hasHigherEdPathway = hasGpaReq || hasCreditsReq;
+  const skipFieldForALDualEntry =
+    currentQualification === "A/L" &&
+    hasALReqs &&
+    hasHigherEdPathway &&
+    !hasProvidedField;
+
+  if (hasFieldReqs && !skipFieldForALDualEntry) {
     acc.apply(evaluateFieldRequirement(resolveAcceptedFields(req), fieldOfStudy));
-  } else if (req.acceptsAnyField === true) {
+  } else if (req.acceptsAnyField === true && !skipFieldForALDualEntry) {
     acc.apply(evaluateFieldRequirement(["Any"], fieldOfStudy));
   }
 

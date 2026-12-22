@@ -2434,3 +2434,95 @@ test("explicit acceptsAnyField flag allows any field of study", () => {
   assert.equal(artsHolder.outcome, OUTCOMES.ELIGIBLE);
   assert.ok(artsHolder.reasons.includes("Any field accepted"));
 });
+
+test("A/L students match Bachelor courses with structured A/L rules without GPA or fieldOfStudy", async () => {
+  const bscIT = makeCourse({
+    name: "BSc (Hons) in Information Technology",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      alStream: "Any",
+      alPasses: 3,
+      gpa: 2.0,
+      acceptedFields: ["IT / Computing"],
+    },
+  });
+
+  const restore = stubCourseFind([bscIT]);
+  try {
+    const eligible = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 3,
+    });
+    assert.equal(eligible.statusCode, 200);
+    assert.equal(eligible.body.count, 1);
+    assert.equal(eligible.body.nextStep.length, 1);
+    assert.equal(eligible.body.nextStep[0].name, "BSc (Hons) in Information Technology");
+
+    const tooFewPasses = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Commerce",
+      alPasses: 2,
+    });
+    assert.equal(tooFewPasses.body.count, 0);
+    assert.equal(tooFewPasses.body.needsInformation.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("verified A/L pass conditions in free text are normalized for A/L to Bachelor matching", () => {
+  const bscMaritime = makeCourse({
+    name: "BSc in Maritime Studies",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      gpa: 2.0,
+      acceptedFields: ["Any"],
+      otherRequirements: "3 passes in A/L (any stream)",
+    },
+  });
+
+  const eligible = evaluateCourseRequirements(bscMaritime, {
+    currentQualification: "A/L",
+    alStream: "Arts",
+    alPasses: 3,
+  });
+  assert.equal(eligible.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(eligible.reasons.includes("3+ A/L passes"));
+
+  const insufficient = evaluateCourseRequirements(bscMaritime, {
+    currentQualification: "A/L",
+    alStream: "Arts",
+    alPasses: 2,
+  });
+  assert.equal(insufficient.outcome, OUTCOMES.NOT_ELIGIBLE);
+
+  const compoundCourse = makeCourse({
+    name: "BSc in Defence and Strategic Studies",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      gpa: 2.0,
+      acceptedFields: ["Any"],
+      otherRequirements: "3 passes in A/L + defence clearance",
+    },
+  });
+
+  const needsVerification = evaluateCourseRequirements(compoundCourse, {
+    currentQualification: "A/L",
+    alStream: "Science",
+    alPasses: 3,
+  });
+  assert.equal(needsVerification.outcome, OUTCOMES.NEEDS_INFORMATION);
+  assert.ok(
+    needsVerification.missingInformation.includes(
+      "Manual verification required: defence clearance"
+    )
+  );
+
+  const failedPasses = evaluateCourseRequirements(compoundCourse, {
+    currentQualification: "A/L",
+    alStream: "Science",
+    alPasses: 2,
+  });
+  assert.equal(failedPasses.outcome, OUTCOMES.NOT_ELIGIBLE);
+});
