@@ -104,7 +104,7 @@ test("Course validation rejects invalid entry requirement values", () => {
 
   const badType = new Course({
     ...base,
-    entryRequirements: { qualificationTypes: ["PhD"] },
+    entryRequirements: { qualificationTypes: ["UnknownQualification"] },
   });
   const badTypeError = badType.validateSync();
   assert.ok(
@@ -243,8 +243,8 @@ test("normalizeLegacyCourse refuses to invent an award level for an unrecognised
 });
 
 for (const [label, builder, institutionCount, expectedCount] of [
-  ["seed.js", buildSeedCourses, 10, 40],
-  ["seednew.js", buildSeedNewCourses, 12, 48],
+  ["seed.js", buildSeedCourses, 16, 106],
+  ["seednew.js", buildSeedNewCourses, 12, 60],
 ]) {
   test(`${label} course data uses separated awardLevel and entryRequirements`, () => {
     const courses = builder(makeInstitutions(institutionCount));
@@ -326,6 +326,50 @@ test("seednew.js representative courses map to the correct award and entry requi
   const msc = byName("MSc in Information Technology");
   assert.equal(msc.awardLevel, "Master");
   assert.deepEqual(msc.entryRequirements.qualificationTypes, ["Bachelor"]);
+});
+
+test("seed demo courses cover every Discover Your Pathway scenario", () => {
+  for (const [label, builder, institutionCount] of [
+    ["seed.js", buildSeedCourses, 10],
+    ["seednew.js", buildSeedNewCourses, 12],
+  ]) {
+    const courses = builder(makeInstitutions(institutionCount));
+    const byName = (name) => courses.find((course) => course.name === name);
+
+    for (const level of Course.AWARD_LEVELS) {
+      assert.ok(
+        courses.some((course) => course.awardLevel === level),
+        `${label} is missing a ${level} course`
+      );
+    }
+
+    const openEntry = byName("Certificate in English for Careers");
+    assert.equal(openEntry.entryRequirements.openEntry, true);
+
+    const engineering = byName("BSc (Hons) Engineering");
+    assert.equal(engineering.entryRequirements.alStream, "Physical Science");
+    assert.deepEqual(engineering.entryRequirements.alMandatorySubjects, [
+      "Combined Mathematics",
+    ]);
+    assert.equal(engineering.entryRequirements.alSubjectCombinations.length, 2);
+    assert.equal(engineering.slqfLevel, 6);
+    assert.deepEqual(engineering.mediumOfInstruction, ["English"]);
+    assert.ok(engineering.fees);
+
+    const pgDip = byName("Postgraduate Diploma in Data Science");
+    assert.equal(pgDip.entryRequirements.minCredits, 90);
+    assert.deepEqual(pgDip.entryRequirements.acceptedQualificationLevels, ["SLQF 6"]);
+
+    const analytics = byName("MSc in Business Analytics");
+    assert.ok(
+      analytics.entryRequirements.acceptedAwardingBodies.includes("University of Colombo")
+    );
+
+    const phd = byName("PhD in Computer Science");
+    assert.equal(phd.awardLevel, "PhD");
+    assert.ok(phd.awardingBody);
+    assert.ok(phd.slqfLevel);
+  }
 });
 
 test("Course schema supports Sri Lankan A/L streams and subject requirements", () => {

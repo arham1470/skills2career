@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, GraduationCap, ArrowRight, CheckCircle2, Building2, Check, Sparkles, ChevronDown, Pencil, ArrowLeft, FileText } from "lucide-react";
+import { BookOpen, GraduationCap, ArrowRight, CheckCircle2, Building2, Check, Sparkles, ChevronDown, Pencil, ArrowLeft, FileText, Bot, SlidersHorizontal } from "lucide-react";
 import api from "../utils/api";
 import Button from "../components/ui/Button";
 import CustomSelect from "../components/ui/CustomSelect";
@@ -86,8 +86,29 @@ const commonQualificationNames = [
   "Foundation Certificate",
 ];
 
+const AI_EXAMPLE_PROMPTS = [
+  {
+    label: "O/L Student → IT",
+    text: "I completed my O/Ls with 8 passes including Mathematics, Science, and English. I want to start a career in Software Engineering or IT.",
+  },
+  {
+    label: "A/L Commerce → Business",
+    text: "I have 3 A/L passes in the Commerce stream (Accounting, Business Studies, Economics) and I am looking for a Business Management degree or HND.",
+  },
+  {
+    label: "HND Holder → Top-Up Degree",
+    text: "I completed a Pearson HND in Computing with a 3.3 GPA and 240 credits. I want a BSc top-up degree in IT / Computing.",
+  },
+  {
+    label: "Bachelor's → Master's",
+    text: "I hold a Bachelor's degree in Engineering with a 3.2 GPA and want to pursue an MSc or MBA.",
+  },
+];
+
 const CareerPathway = () => {
   const navigate = useNavigate();
+  const [mode, setMode] = useState("ai");
+  const [aiPrompt, setAiPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [step, setStep] = useState(1);
@@ -133,6 +154,51 @@ const CareerPathway = () => {
           : [...prev.alSubjects, subject],
       };
     });
+  };
+
+  const handleAiFindCourses = async () => {
+    const trimmed = aiPrompt.trim();
+    if (!trimmed) {
+      setApiError("Please describe your education background and what you want to study.");
+      return;
+    }
+
+    setLoading(true);
+    setApiError("");
+    try {
+      const res = await api.post("/career-pathway/ai-match", { prompt: trimmed });
+      const resultState = {
+        aiPowered: true,
+        aiPrompt: trimmed,
+        aiSummary: res.data.aiSummary,
+        extractedProfile: res.data.extractedProfile,
+        preferences: res.data.preferences,
+        results: res.data.courses,
+        nextStep: res.data.nextStep,
+        recommendedNextSteps: res.data.recommendedNextSteps,
+        allEligible: res.data.allEligible,
+        alternativePathways: res.data.alternativePathways,
+        allLevels: res.data.allLevels,
+        needsInformation: res.data.needsInformation,
+        missingRequirements: res.data.missingRequirements,
+        suggestions: res.data.suggestions,
+        formData: res.data.extractedProfile || {},
+      };
+      try {
+        sessionStorage.setItem("careerPathwayResults", JSON.stringify(resultState));
+      } catch {
+        // Ignore storage quota errors
+      }
+      navigate("/career-pathway/results", { state: resultState });
+    } catch (error) {
+      console.error("Failed to match courses with AI:", error);
+      setApiError(
+        error.response?.data?.message ||
+          "Unable to run AI pathway matching right now. Please try again or switch to Manual Form."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleFindCourses = async () => {
@@ -281,7 +347,123 @@ const CareerPathway = () => {
           
           {/* Main Form */}
           <div className="lg:col-span-2 space-y-6">
-            
+            {/* Mode Switcher */}
+            <div className="bg-white/90 backdrop-blur-xl rounded-2xl border border-white shadow-lg shadow-gray-200/40 p-2 inline-flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("ai");
+                  setApiError("");
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  mode === "ai"
+                    ? "bg-primary-600 text-white shadow-md shadow-primary-600/25"
+                    : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                <Bot className="w-4 h-4" />
+                AI Pathway Advisor
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("manual");
+                  setApiError("");
+                }}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  mode === "manual"
+                    ? "bg-primary-600 text-white shadow-md shadow-primary-600/25"
+                    : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Manual Form
+              </button>
+            </div>
+
+            {mode === "ai" && (
+              <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-primary-500/25 shrink-0">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900">
+                      Describe Your Background &amp; Goals
+                    </h2>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Tell our AI your current qualification, subjects or GPA, and career interest. We will match you with accurate, verified courses in our database.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="ai-pathway-input" className="block text-sm font-bold text-gray-700 mb-2">
+                    Your Education &amp; Career Input
+                  </label>
+                  <textarea
+                    id="ai-pathway-input"
+                    rows={5}
+                    maxLength={2000}
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    placeholder="Example: I finished my A/Ls in Physical Science with 3 passes (Combined Maths, Physics, Chemistry) and I want to study Software Engineering or Computer Science..."
+                    className="w-full rounded-2xl border-2 border-gray-200 bg-white px-4 py-3.5 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition-all resize-y"
+                  />
+                  <div className="flex justify-between items-center mt-2 text-xs text-gray-400">
+                    <span>Matches only verified courses stored in our database</span>
+                    <span>{aiPrompt.length}/2000</span>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">
+                    Try an Example
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {AI_EXAMPLE_PROMPTS.map((example) => (
+                      <button
+                        key={example.label}
+                        type="button"
+                        onClick={() => {
+                          setAiPrompt(example.text);
+                          setApiError("");
+                        }}
+                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary-50 text-primary-700 border border-primary-100 hover:bg-primary-100 transition-colors text-left"
+                      >
+                        {example.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {apiError && (
+                  <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm font-medium text-red-700">
+                    {apiError}
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2">
+                  <Button
+                    variant="primary"
+                    onClick={handleAiFindCourses}
+                    disabled={!aiPrompt.trim() || loading}
+                    className="group relative overflow-hidden px-8 py-4 text-base font-bold shadow-xl shadow-primary-600/30 hover:shadow-2xl hover:shadow-primary-600/40 hover:-translate-y-1 transition-all duration-300 rounded-xl w-full sm:w-auto disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                  >
+                    <span className="relative z-10 flex items-center justify-center">
+                      {loading ? (
+                        <><FileText className="w-5 h-5 mr-2 animate-pulse" /> Analyzing &amp; Matching...</>
+                      ) : (
+                        <>Find Courses with AI <Sparkles className="w-5 h-5 ml-2 transition-transform group-hover:scale-110" /></>
+                      )}
+                    </span>
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {mode === "manual" && (
+            <>
             {/* Step 1: Select Education Level */}
             <div className={`bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 transition-all duration-500 ${expandedStep === 1 ? "p-8" : "p-0 overflow-hidden"}`}>
               {/* Header */}
@@ -572,11 +754,44 @@ const CareerPathway = () => {
                 )}
               </div>
             )}
+            </>
+            )}
           </div>
 
           {/* Sidebar Summary (Timeline) */}
           <div className="hidden lg:block">
             <div className="sticky top-8">
+              {mode === "ai" ? (
+                <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-8 space-y-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary-100 text-primary-600 rounded-xl">
+                      <Bot className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-extrabold text-gray-900">How AI Matching Works</h3>
+                  </div>
+
+                  <div className="space-y-4 text-sm text-gray-600">
+                    <div className="bg-slate-50/80 rounded-2xl p-4 border border-gray-100">
+                      <span className="text-[11px] font-bold text-primary-600 uppercase tracking-wider block mb-1">
+                        1. Understands Your Input
+                      </span>
+                      <p>Extracts your qualification (O/L, A/L, HND, Bachelor, etc.), subjects, stream, GPA, and career goals.</p>
+                    </div>
+                    <div className="bg-slate-50/80 rounded-2xl p-4 border border-gray-100">
+                      <span className="text-[11px] font-bold text-primary-600 uppercase tracking-wider block mb-1">
+                        2. Checks Database Rules
+                      </span>
+                      <p>Evaluates your profile against real admission requirements stored in our database.</p>
+                    </div>
+                    <div className="bg-slate-50/80 rounded-2xl p-4 border border-gray-100">
+                      <span className="text-[11px] font-bold text-primary-600 uppercase tracking-wider block mb-1">
+                        3. Ranks Accurate Courses
+                      </span>
+                      <p>Highlights the best-fitting courses and explains why each one matches your pathway.</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-8">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="p-2 bg-primary-100 text-primary-600 rounded-xl">
@@ -623,6 +838,7 @@ const CareerPathway = () => {
                   </div>
                 )}
               </div>
+              )}
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, X, MapPin, Clock, Award, CheckCircle, ListChecks } from "lucide-react";
+import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, X, MapPin, Clock, Award, CheckCircle, ListChecks, Sparkles, Bot } from "lucide-react";
 import Button from "../components/ui/Button";
 import { sortAwardLevels } from "../utils/pathwaySorting";
 
@@ -18,6 +18,10 @@ const CareerPathwayResults = () => {
   }
   const resolvedState = location.state || persistedState;
   const {
+    aiPowered = false,
+    aiSummary = "",
+    extractedProfile = null,
+    preferences = null,
     results = [],
     nextStep,
     recommendedNextSteps,
@@ -177,6 +181,56 @@ const CareerPathwayResults = () => {
 
       <div className="relative z-20 max-w-6xl mx-auto px-4 -mt-8 pb-24 space-y-8">
         
+        {/* AI Pathway Summary */}
+        {aiPowered && aiSummary && (
+          <div className="bg-gradient-to-br from-primary-50/95 via-white/95 to-indigo-50/95 backdrop-blur-xl rounded-3xl border border-primary-100 shadow-xl shadow-primary-500/10 p-6 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-600 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+                <Bot className="w-5 h-5" />
+              </div>
+              <div className="space-y-2 flex-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-extrabold text-gray-900">AI Pathway Advisor</h2>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-100 text-primary-700">
+                    <Sparkles className="w-3 h-3" /> Database Verified
+                  </span>
+                </div>
+                <p className="text-sm text-gray-700 leading-relaxed">{aiSummary}</p>
+
+                {(extractedProfile || preferences?.careerGoal) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {extractedProfile?.currentQualification && (
+                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
+                        Qualification: {extractedProfile.currentQualification}
+                      </span>
+                    )}
+                    {extractedProfile?.alStream && (
+                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
+                        Stream: {extractedProfile.alStream}
+                      </span>
+                    )}
+                    {extractedProfile?.fieldOfStudy && extractedProfile.fieldOfStudy !== "Any" && (
+                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
+                        Field: {extractedProfile.fieldOfStudy}
+                      </span>
+                    )}
+                    {extractedProfile?.gpa != null && (
+                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
+                        GPA: {extractedProfile.gpa}
+                      </span>
+                    )}
+                    {preferences?.careerGoal && (
+                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 border border-indigo-100 text-indigo-700">
+                        Goal: {preferences.careerGoal}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Pathway Category Tabs */}
         {(results.length > 0 || allLevelsResults.length > 0 || needsInfoResults.length > 0) && (
           <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-4 space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -327,6 +381,15 @@ const CareerPathwayResults = () => {
                                 Admission requirements are not configured.
                               </p>
                             )}
+                          </div>
+                        )}
+
+                        {course.aiReason && (
+                          <div className="mb-4 p-3 rounded-xl bg-primary-50/80 border border-primary-100 text-xs text-primary-900 leading-relaxed">
+                            <span className="font-bold inline-flex items-center gap-1 text-primary-700 mr-1">
+                              <Sparkles className="w-3 h-3" /> AI Match:
+                            </span>
+                            {course.aiReason}
                           </div>
                         )}
 
