@@ -70,6 +70,11 @@ const entryRequirementsSchema = new mongoose.Schema(
       enum: MINIMUM_QUALIFICATIONS,
       default: null,
     },
+    // Whether qualifications higher than qualificationTypes are also accepted
+    acceptHigherQualifications: {
+      type: Boolean,
+      default: false,
+    },
     // Specific qualification names accepted (e.g. ["Pearson HND", "SLIATE HND"])
     qualificationNames: {
       type: [String],

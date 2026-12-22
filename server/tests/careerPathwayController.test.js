@@ -2526,3 +2526,77 @@ test("verified A/L pass conditions in free text are normalized for A/L to Bachel
   });
   assert.equal(failedPasses.outcome, OUTCOMES.NOT_ELIGIBLE);
 });
+
+test("acceptHigherQualifications enables hierarchical qualification type acceptance", () => {
+  const course = makeCourse({
+    name: "BSc in Computing",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["A/L"],
+      acceptHigherQualifications: true,
+      alPasses: 2,
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(course, { currentQualification: "O/L", olPasses: 9 }).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(course, { currentQualification: "A/L", alPasses: 2 }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+
+  const diploma = evaluateCourseRequirements(course, {
+    currentQualification: "Diploma",
+  });
+  assert.equal(diploma.outcome, OUTCOMES.ELIGIBLE);
+  assert.ok(diploma.reasons.some((r) => r.includes("Diploma accepted")));
+});
+
+test("acceptHigherQualifications false preserves exact qualificationTypes list", () => {
+  const topUp = makeCourse({
+    name: "BSc Top-Up",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["HND", "Diploma"],
+      acceptHigherQualifications: false,
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(topUp, { currentQualification: "HND" }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+  assert.equal(
+    evaluateCourseRequirements(topUp, { currentQualification: "Bachelor" }).outcome,
+    OUTCOMES.NOT_ELIGIBLE
+  );
+});
+
+test("acceptHigherQualifications still enforces mandatory A/L subject prerequisites", () => {
+  const eng = makeCourse({
+    name: "BSc Engineering",
+    awardLevel: "Bachelor",
+    entryRequirements: {
+      qualificationTypes: ["A/L"],
+      acceptHigherQualifications: true,
+      alStream: "Physical Science",
+      alPasses: 2,
+      alMandatorySubjects: ["Combined Mathematics"],
+    },
+  });
+
+  assert.equal(
+    evaluateCourseRequirements(eng, { currentQualification: "Diploma" }).outcome,
+    OUTCOMES.NEEDS_INFORMATION
+  );
+  assert.equal(
+    evaluateCourseRequirements(eng, {
+      currentQualification: "Diploma",
+      alStream: "Physical Science",
+      alSubjects: ["Combined Mathematics", "Physics"],
+    }).outcome,
+    OUTCOMES.ELIGIBLE
+  );
+});

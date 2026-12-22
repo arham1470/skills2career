@@ -336,17 +336,36 @@ function evaluateALRequirements(req, student, { skipPasses = false } = {}) {
   return acc.result();
 }
 
-function evaluateQualificationTypeRequirement(acceptedTypes, currentQualification) {
+function evaluateQualificationTypeRequirement(
+  acceptedTypes,
+  currentQualification,
+  { acceptHigherQualifications = false } = {}
+) {
   if (!Array.isArray(acceptedTypes) || acceptedTypes.length === 0) {
     return eligibleResult();
   }
   if (
-    !acceptedTypes.includes(currentQualification) &&
-    !acceptedTypes.includes("Any")
+    acceptedTypes.includes(currentQualification) ||
+    acceptedTypes.includes("Any")
   ) {
-    return notEligibleResult();
+    return eligibleResult([`Accepts ${currentQualification}`]);
   }
-  return eligibleResult([`Accepts ${currentQualification}`]);
+  if (acceptHigherQualifications) {
+    const studentRank = QUALIFICATION_RANK[currentQualification];
+    const acceptedRanks = acceptedTypes
+      .map((type) => QUALIFICATION_RANK[type])
+      .filter((rank) => rank != null);
+    if (
+      studentRank != null &&
+      acceptedRanks.length > 0 &&
+      studentRank >= Math.min(...acceptedRanks)
+    ) {
+      return eligibleResult([
+        `${currentQualification} accepted (higher than ${acceptedTypes.join(", ")})`,
+      ]);
+    }
+  }
+  return notEligibleResult();
 }
 
 function evaluateMinimumQualificationRequirement(
@@ -651,7 +670,9 @@ function evaluateCourseRequirements(course, student) {
 
   if (qualificationTypes.length > 0) {
     acc.apply(
-      evaluateQualificationTypeRequirement(qualificationTypes, currentQualification)
+      evaluateQualificationTypeRequirement(qualificationTypes, currentQualification, {
+        acceptHigherQualifications: req.acceptHigherQualifications === true,
+      })
     );
   }
 
@@ -747,9 +768,13 @@ function evaluateCourseRequirements(course, student) {
         acc.apply(notEligibleResult());
       }
     } else {
+      const acceptedByTypePolicy =
+        qualificationTypes.length > 0 &&
+        evaluateQualificationTypeRequirement(qualificationTypes, currentQualification, {
+          acceptHigherQualifications: req.acceptHigherQualifications === true,
+        }).outcome === OUTCOMES.ELIGIBLE;
       const explicitlyAcceptsHigherQual =
-        qualificationTypes.includes(currentQualification) ||
-        qualificationTypes.includes("Any") ||
+        acceptedByTypePolicy ||
         (Boolean(req.minimumQualification) &&
           (QUALIFICATION_RANK[currentQualification] ?? -1) >=
             (QUALIFICATION_RANK[req.minimumQualification] ?? Infinity));

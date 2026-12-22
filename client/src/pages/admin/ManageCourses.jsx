@@ -76,7 +76,8 @@ const studyModes = [
   "Distance Learning",
 ];
 
-const qualificationTypes = ["O/L", "A/L", "Diploma", "HND", "Bachelor"];
+const qualificationTypes = ["O/L", "A/L", "Diploma", "HND", "Bachelor", "Any"];
+const minimumQualificationOptions = ["O/L", "A/L", "Diploma", "HND", "Bachelor"];
 
 const commonQualificationNames = [
   "Pearson HND",
@@ -99,6 +100,8 @@ const ManageCourses = () => {
   const emptyEntryRequirements = {
     openEntry: false,
     qualificationTypes: [],
+    minimumQualification: "",
+    acceptHigherQualifications: false,
     qualificationNames: [],
     acceptedAwardingBodies: [],
     olPasses: "",
@@ -192,6 +195,8 @@ const ManageCourses = () => {
       entryRequirements: {
         openEntry: er.openEntry || false,
         qualificationTypes: er.qualificationTypes || [],
+        minimumQualification: er.minimumQualification || "",
+        acceptHigherQualifications: Boolean(er.acceptHigherQualifications),
         qualificationNames: er.qualificationNames || [],
         acceptedAwardingBodies: er.acceptedAwardingBodies || [],
         olPasses: er.olPasses?.toString() || "",
@@ -270,6 +275,8 @@ const ManageCourses = () => {
           ...er,
           openEntry: Boolean(er.openEntry),
           qualificationTypes: er.qualificationTypes || [],
+          minimumQualification: er.minimumQualification || null,
+          acceptHigherQualifications: Boolean(er.acceptHigherQualifications),
           qualificationNames: er.qualificationNames || [],
           acceptedAwardingBodies: er.acceptedAwardingBodies || [],
           olPasses: er.olPasses !== "" ? parseInt(er.olPasses) : null,
@@ -669,14 +676,22 @@ const ManageCourses = () => {
                           type="button"
                           onClick={() => {
                             setForm((prev) => {
-                              const exists = prev.entryRequirements.qualificationTypes.includes(q);
+                              const current = prev.entryRequirements.qualificationTypes || [];
+                              const exists = current.includes(q);
+                              let nextTypes;
+                              if (q === "Any") {
+                                nextTypes = exists ? [] : ["Any"];
+                              } else {
+                                const withoutAny = current.filter((x) => x !== "Any");
+                                nextTypes = exists
+                                  ? withoutAny.filter((x) => x !== q)
+                                  : [...withoutAny, q];
+                              }
                               return {
                                 ...prev,
                                 entryRequirements: {
                                   ...prev.entryRequirements,
-                                  qualificationTypes: exists
-                                    ? prev.entryRequirements.qualificationTypes.filter((x) => x !== q)
-                                    : [...prev.entryRequirements.qualificationTypes, q],
+                                  qualificationTypes: nextTypes,
                                 },
                               };
                             });
@@ -691,10 +706,38 @@ const ManageCourses = () => {
                         </button>
                       ))}
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-1">Leave empty to accept any</p>
+                    <p className="text-[10px] text-gray-400 mt-1">Select exact accepted types, "Any", or leave empty</p>
                   </div>
 
-                  {form.entryRequirements.qualificationTypes.includes("O/L") && (
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Minimum Qualification (Optional)</label>
+                    <select
+                      value={form.entryRequirements.minimumQualification}
+                      onChange={(e) => handleReqChange("minimumQualification", e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary-500 outline-none transition-all text-sm"
+                    >
+                      <option value="">No minimum gate</option>
+                      {minimumQualificationOptions.map((q) => (
+                        <option key={q} value={q}>{q} or higher</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer self-end">
+                    <input
+                      type="checkbox"
+                      checked={form.entryRequirements.acceptHigherQualifications}
+                      onChange={(e) => handleReqChange("acceptHigherQualifications", e.target.checked)}
+                    />
+                    <span className="text-xs font-medium text-gray-700">
+                      Accept higher qualifications than selected types
+                    </span>
+                  </label>
+
+                  {(form.entryRequirements.qualificationTypes.includes("O/L") ||
+                    form.entryRequirements.olPasses !== "" ||
+                    form.entryRequirements.olMandatorySubjects.length > 0 ||
+                    form.entryRequirements.minimumQualification === "O/L") && (
                     <>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Min O/L Passes Required</label>

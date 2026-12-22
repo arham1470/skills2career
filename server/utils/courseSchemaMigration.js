@@ -46,6 +46,7 @@ function buildEntryRequirements(course) {
     openEntry: er.openEntry ?? false,
     qualificationTypes,
     minimumQualification: er.minimumQualification ?? null,
+    acceptHigherQualifications: Boolean(er.acceptHigherQualifications),
     qualificationNames: Array.isArray(qualificationNames) ? [...qualificationNames] : [],
     acceptedAwardingBodies: Array.isArray(acceptedAwardingBodies)
       ? [...acceptedAwardingBodies]
