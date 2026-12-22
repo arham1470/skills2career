@@ -240,3 +240,142 @@ test("suggestions are returned from O/L-entry courses when no direct match exist
     restore();
   }
 });
+
+test("eligible pathways are matched regardless of strict award-level progression", async () => {
+  const courses = [
+    makeCourse({
+      name: "HND in Computing",
+      awardLevel: "HND",
+      entryRequirements: { alStream: "Any", alPasses: 2 },
+    }),
+    makeCourse({
+      name: "BSc (Hons) Information Technology Top-Up",
+      awardLevel: "Bachelor",
+      entryRequirements: {
+        qualificationTypes: ["HND", "Diploma"],
+        gpa: 2.5,
+        acceptedFields: ["IT / Computing"],
+      },
+    }),
+    makeCourse({
+      name: "MSc in Information Technology",
+      awardLevel: "Master",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 3.0,
+        acceptedFields: ["IT / Computing"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    // A/L -> HND
+    const al = await callMatch({
+      currentQualification: "A/L",
+      alStream: "Any",
+      alPasses: 2,
+    });
+    assert.ok(al.body.courses.some((c) => c.name === "HND in Computing"));
+
+    // Diploma -> HND
+    const diploma = await callMatch({
+      currentQualification: "Diploma",
+      gpa: 2.5,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.ok(diploma.body.courses.some((c) => c.name === "HND in Computing"));
+
+    // HND -> Bachelor's
+    const hnd = await callMatch({
+      currentQualification: "HND",
+      gpa: 2.5,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.ok(
+      hnd.body.courses.some((c) => c.name === "BSc (Hons) Information Technology Top-Up")
+    );
+
+    // Bachelor's -> Master's
+    const bachelor = await callMatch({
+      currentQualification: "Bachelor",
+      gpa: 3.2,
+      fieldOfStudy: "IT / Computing",
+    });
+    assert.ok(
+      bachelor.body.courses.some((c) => c.name === "MSc in Information Technology")
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("same-level and lower-level courses match when their admission requirements accept the student", async () => {
+  const courses = [
+    makeCourse({
+      name: "Foundation Bridging Course",
+      awardLevel: "Foundation",
+      entryRequirements: { qualificationTypes: ["A/L"], acceptedFields: ["Any"] },
+    }),
+    makeCourse({
+      name: "Professional HND",
+      awardLevel: "HND",
+      entryRequirements: {
+        qualificationTypes: ["HND"],
+        gpa: 2.5,
+        acceptedFields: ["Any"],
+      },
+    }),
+    makeCourse({
+      name: "Graduate Conversion Diploma",
+      awardLevel: "Diploma",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 2.0,
+        acceptedFields: ["Any"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    // Equal rank (Foundation = 1, A/L = 1) but explicit A/L acceptance
+    const al = await callMatch({ currentQualification: "A/L" });
+    assert.ok(al.body.courses.some((c) => c.name === "Foundation Bridging Course"));
+
+    // Same award level (HND -> HND) but explicitly accepted
+    const hnd = await callMatch({ currentQualification: "HND", gpa: 3.0 });
+    assert.ok(hnd.body.courses.some((c) => c.name === "Professional HND"));
+
+    // Lower award level (Diploma < Bachelor) but explicitly accepts Bachelor
+    const bachelor = await callMatch({ currentQualification: "Bachelor", gpa: 2.5 });
+    assert.ok(bachelor.body.courses.some((c) => c.name === "Graduate Conversion Diploma"));
+  } finally {
+    restore();
+  }
+});
+
+test("courses are still rejected when admission requirements are not satisfied", async () => {
+  const courses = [
+    makeCourse({
+      name: "Graduate Conversion Diploma",
+      awardLevel: "Diploma",
+      entryRequirements: {
+        qualificationTypes: ["Bachelor"],
+        gpa: 3.0,
+        acceptedFields: ["Any"],
+      },
+    }),
+  ];
+
+  const restore = stubCourseFind(courses);
+  try {
+    const wrongType = await callMatch({ currentQualification: "HND", gpa: 3.5 });
+    assert.equal(wrongType.body.count, 0);
+
+    const lowGpa = await callMatch({ currentQualification: "Bachelor", gpa: 2.0 });
+    assert.equal(lowGpa.body.count, 0);
+  } finally {
+    restore();
+  }
+});

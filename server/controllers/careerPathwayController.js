@@ -27,6 +27,7 @@ exports.matchCourses = async (req, res) => {
     const courses = await Course.find({ isActive: true }).populate("institution", "name location image");
 
     const matchedCourses = [];
+    // Used only to order results for display — not for eligibility decisions.
     const levelOrder = {
       "Foundation": 1,
       "Certificate": 1,
@@ -37,17 +38,9 @@ exports.matchCourses = async (req, res) => {
       "Master": 5,
       "PhD": 6,
     };
-    const userLevelOrder = { "Bachelor": 4, "HND": 3, "Diploma": 2, "A/L": 1, "O/L": 0 };
-    const userLevel = userLevelOrder[currentQualification] ?? 0;
 
     for (const course of courses) {
-      const courseLevel = levelOrder[course.awardLevel] ?? 0;
-
-      // Strict Progression Rule: Only show courses that are a higher level than the user's current qualification
-      if (courseLevel <= userLevel) {
-        continue;
-      }
-
+      // Eligibility is decided solely by the course's actual entry requirements.
       const req = course.entryRequirements || {};
       const reasons = [];
       let isMatch = true;
