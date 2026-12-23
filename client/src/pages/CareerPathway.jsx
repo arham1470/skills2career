@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BookOpen, GraduationCap, ArrowRight, CheckCircle2, Building2, Check, Sparkles, ChevronDown, Pencil, ArrowLeft, FileText, Bot, SlidersHorizontal, Loader2 } from "lucide-react";
 import api from "../utils/api";
@@ -106,10 +106,14 @@ const AI_EXAMPLE_PROMPTS = [
   },
 ];
 
+const DEFAULT_SAMPLE_PROMPT =
+  "I completed my A/Ls in Physical Science with 3 passes (Combined Mathematics, Physics, Chemistry). I want to study a Bachelor's degree in IT / Computing or Engineering.";
+
 const CareerPathway = () => {
   const navigate = useNavigate();
+  const aiInputRef = useRef(null);
   const [mode, setMode] = useState("ai");
-  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiPrompt, setAiPrompt] = useState(DEFAULT_SAMPLE_PROMPT);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [step, setStep] = useState(1);
@@ -407,10 +411,26 @@ const CareerPathway = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="ai-pathway-input" className="block text-sm font-bold text-gray-700 mb-2">
-                    Your Education &amp; Career Input
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <label htmlFor="ai-pathway-input" className="block text-sm font-bold text-gray-700">
+                      Your Education &amp; Career Input <span className="text-xs font-normal text-gray-400">(click &amp; edit with your details)</span>
+                    </label>
+                    {aiPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiPrompt("");
+                          setApiError("");
+                          aiInputRef.current?.focus();
+                        }}
+                        className="text-xs font-semibold text-gray-500 hover:text-primary-600 transition-colors"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
                   <textarea
+                    ref={aiInputRef}
                     id="ai-pathway-input"
                     rows={5}
                     maxLength={2000}
@@ -427,22 +447,30 @@ const CareerPathway = () => {
 
                 <div>
                   <span className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">
-                    Try an Example
+                    Sample Templates (click to load &amp; edit)
                   </span>
                   <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
-                    {AI_EXAMPLE_PROMPTS.map((example) => (
-                      <button
-                        key={example.label}
-                        type="button"
-                        onClick={() => {
-                          setAiPrompt(example.text);
-                          setApiError("");
-                        }}
-                        className="px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-bold bg-primary-50 text-primary-700 border border-primary-100 hover:bg-primary-100 transition-colors text-left"
-                      >
-                        {example.label}
-                      </button>
-                    ))}
+                    {AI_EXAMPLE_PROMPTS.map((example) => {
+                      const isSelected = aiPrompt === example.text;
+                      return (
+                        <button
+                          key={example.label}
+                          type="button"
+                          onClick={() => {
+                            setAiPrompt(example.text);
+                            setApiError("");
+                            aiInputRef.current?.focus();
+                          }}
+                          className={`px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-bold border transition-colors text-left ${
+                            isSelected
+                              ? "bg-primary-600 text-white border-primary-600 shadow-sm"
+                              : "bg-primary-50 text-primary-700 border-primary-100 hover:bg-primary-100"
+                          }`}
+                        >
+                          {example.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
