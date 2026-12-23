@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, X, MapPin, Clock, Award, CheckCircle, ListChecks, Sparkles, Bot } from "lucide-react";
+import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, Clock, Sparkles, Bot } from "lucide-react";
 import Button from "../components/ui/Button";
 import { sortAwardLevels } from "../utils/pathwaySorting";
 
@@ -33,28 +33,15 @@ const CareerPathwayResults = () => {
     formData = {},
   } = resolvedState || {};
   const [activeCategory, setActiveCategory] = useState("recommended");
-  const [selectedCourse, setSelectedCourse] = useState(null);
 
-  const selectedRequirements = selectedCourse?.entryRequirements || {};
-  const hasSelectedRequirements = Boolean(
-    selectedRequirements.openEntry ||
-      selectedRequirements.olPasses != null ||
-      selectedRequirements.olMandatorySubjects?.length > 0 ||
-      selectedRequirements.alStream ||
-      selectedRequirements.alPasses != null ||
-      selectedRequirements.alMandatorySubjects?.length > 0 ||
-      selectedRequirements.alSubjectCombinations?.length > 0 ||
-      selectedRequirements.gpa != null ||
-      (selectedRequirements.requiredField && selectedRequirements.requiredField !== "Any") ||
-      (selectedRequirements.acceptedFields &&
-        selectedRequirements.acceptedFields.some((field) => field !== "Any")) ||
-      selectedRequirements.otherRequirements ||
-      selectedRequirements.qualificationTypes?.length > 0 ||
-      selectedRequirements.qualificationNames?.length > 0 ||
-      selectedRequirements.acceptedAwardingBodies?.length > 0 ||
-      selectedRequirements.minCredits != null ||
-      selectedRequirements.acceptedQualificationLevels?.length > 0
-  );
+  const handleOpenCourse = (course) => {
+    try {
+      sessionStorage.setItem("careerPathwaySelectedCourse", JSON.stringify(course));
+    } catch {
+      // Ignore storage quota errors
+    }
+    navigate(`/career-pathway/course/${course._id}`, { state: { course } });
+  };
 
   // Determine which levels are "next step" (higher than current qualification)
   const currentLevel = formData.currentQualification || "";
@@ -190,7 +177,7 @@ const CareerPathwayResults = () => {
               </div>
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-gray-900">AI Pathway Advisor</h2>
+                  <h2 className="text-base font-extrabold text-gray-900">CareerBridge Advisor</h2>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-100 text-primary-700">
                     <Sparkles className="w-3 h-3" /> Database Verified
                   </span>
@@ -299,7 +286,7 @@ const CareerPathwayResults = () => {
                   {groupedResults[level].map((course) => (
                     <div
                       key={course._id}
-                      onClick={() => setSelectedCourse(course)}
+                      onClick={() => handleOpenCourse(course)}
                       className="group bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-lg shadow-gray-200/40 hover:shadow-2xl hover:shadow-primary-500/15 hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col h-full cursor-pointer"
                     >
                       {/* Top image */}
@@ -387,7 +374,7 @@ const CareerPathwayResults = () => {
                         {course.aiReason && (
                           <div className="mb-4 p-3 rounded-xl bg-primary-50/80 border border-primary-100 text-xs text-primary-900 leading-relaxed">
                             <span className="font-bold inline-flex items-center gap-1 text-primary-700 mr-1">
-                              <Sparkles className="w-3 h-3" /> AI Match:
+                              <Sparkles className="w-3 h-3" /> CareerBridge Match:
                             </span>
                             {course.aiReason}
                           </div>
@@ -513,7 +500,7 @@ const CareerPathwayResults = () => {
                   {suggestions.map((course) => (
                     <div
                       key={course._id}
-                      onClick={() => setSelectedCourse(course)}
+                      onClick={() => handleOpenCourse(course)}
                       className="group bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-lg shadow-gray-200/40 hover:shadow-2xl hover:shadow-primary-500/15 hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col h-full cursor-pointer"
                     >
                       {/* Suggestion cards use same rich UI as main results */}
@@ -562,344 +549,6 @@ const CareerPathwayResults = () => {
           </div>
         )}
       </div>
-
-      {/* Modern Glassmorphic Course Detail Modal */}
-      {selectedCourse && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md px-4 animate-in fade-in duration-300"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedCourse(null);
-          }}
-        >
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-300 border border-white">
-            
-            {/* Modal Header Image with Gradient */}
-            <div className="relative h-56 w-full bg-gray-100 rounded-t-3xl overflow-hidden">
-              {selectedCourse.institution?.image ? (
-                <>
-                  <img
-                    src={selectedCourse.institution.image}
-                    alt={selectedCourse.institution.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                </>
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-emerald-100 to-sky-100 flex items-center justify-center">
-                  <GraduationCap className="w-16 h-16 text-emerald-300" />
-                </div>
-              )}
-              
-              <button
-                onClick={() => setSelectedCourse(null)}
-                className="absolute top-4 right-4 bg-white/20 hover:bg-white text-white hover:text-gray-900 rounded-full p-2.5 backdrop-blur-md transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              {/* Title overlay on image if there is an image */}
-              <div className="absolute bottom-4 left-6 right-6">
-                 <div className="flex items-center gap-2 mb-1">
-                   <span className="text-sm font-bold text-white/90 drop-shadow-md">{selectedCourse.institution?.name}</span>
-                 </div>
-                 <h2 className="text-2xl md:text-3xl font-extrabold text-white drop-shadow-md">{selectedCourse.name}</h2>
-              </div>
-            </div>
-
-            <div className="p-6 md:p-8 space-y-8">
-              
-              {/* Badges Row */}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-primary-100 text-primary-800 border border-primary-200">
-                  {selectedCourse.awardLevel}
-                </span>
-                {selectedCourse.eligibilityStatus && (
-                  <span
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${getEligibilityBadge(selectedCourse.eligibilityStatus).className}`}
-                  >
-                    {getEligibilityBadge(selectedCourse.eligibilityStatus).label}
-                  </span>
-                )}
-                {selectedCourse.entryType && selectedCourse.entryType !== "Normal Entry" && (
-                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                    {selectedCourse.entryType}
-                  </span>
-                )}
-                {selectedCourse.duration && (
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    <Clock className="w-4 h-4" /> {selectedCourse.duration}
-                  </span>
-                )}
-                {selectedCourse.institution?.location && (
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    <MapPin className="w-4 h-4" /> {selectedCourse.institution.location}
-                  </span>
-                )}
-                {selectedCourse.slqfLevel != null && (
-                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    SLQF {selectedCourse.slqfLevel}
-                  </span>
-                )}
-                {selectedCourse.nvqLevel != null && (
-                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    NVQ {selectedCourse.nvqLevel}
-                  </span>
-                )}
-                {selectedCourse.credits != null && (
-                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    {selectedCourse.credits} credits
-                  </span>
-                )}
-                {selectedCourse.studyMode && (
-                  <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">
-                    {selectedCourse.studyMode}
-                  </span>
-                )}
-              </div>
-
-              {/* Description */}
-              {selectedCourse.description && (
-                <div>
-                  <h3 className="text-base font-extrabold text-gray-900 mb-2">About this course</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed font-medium">{selectedCourse.description}</p>
-                </div>
-              )}
-
-              {/* Sri Lankan education metadata */}
-              {(selectedCourse.awardingBody ||
-                selectedCourse.mediumOfInstruction?.length > 0 ||
-                selectedCourse.fees ||
-                selectedCourse.ugcRecognized != null ||
-                selectedCourse.tvecRegistered != null ||
-                selectedCourse.recognitionSource ||
-                selectedCourse.institution?.ugcRecognized != null ||
-                selectedCourse.institution?.tvecRegistered != null) && (
-                <div>
-                  <h3 className="text-base font-extrabold text-gray-900 mb-3">Course Information</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    {selectedCourse.awardingBody && (
-                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
-                        <span className="block text-xs font-bold text-gray-400 uppercase">Awarding Body</span>
-                        <span className="font-medium text-gray-800">{selectedCourse.awardingBody}</span>
-                      </div>
-                    )}
-                    {selectedCourse.mediumOfInstruction?.length > 0 && (
-                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
-                        <span className="block text-xs font-bold text-gray-400 uppercase">Medium</span>
-                        <span className="font-medium text-gray-800">{selectedCourse.mediumOfInstruction.join(", ")}</span>
-                      </div>
-                    )}
-                    {selectedCourse.fees && (
-                      <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
-                        <span className="block text-xs font-bold text-gray-400 uppercase">Fees</span>
-                        <span className="font-medium text-gray-800">{selectedCourse.fees}</span>
-                      </div>
-                    )}
-                    <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
-                      <span className="block text-xs font-bold text-gray-400 uppercase">UGC Recognition</span>
-                      <span className="font-medium text-gray-800">
-                        {getRecognitionLabel(
-                          selectedCourse.ugcRecognized ?? selectedCourse.institution?.ugcRecognized,
-                          "Recognized",
-                          "Not recognized"
-                        )}
-                      </span>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 border border-gray-100 p-3">
-                      <span className="block text-xs font-bold text-gray-400 uppercase">TVEC Registration</span>
-                      <span className="font-medium text-gray-800">
-                        {getRecognitionLabel(
-                          selectedCourse.tvecRegistered ?? selectedCourse.institution?.tvecRegistered,
-                          "Registered",
-                          "Not registered"
-                        )}
-                      </span>
-                    </div>
-                    {selectedCourse.recognitionSource && (
-                      <div className="sm:col-span-2 rounded-xl bg-slate-50 border border-gray-100 p-3">
-                        <span className="block text-xs font-bold text-gray-400 uppercase">Recognition Source</span>
-                        <span className="font-medium text-gray-800">{selectedCourse.recognitionSource}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Requirements & Skills Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                
-                {/* Requirements */}
-                <div>
-                  <h3 className="text-base font-extrabold text-gray-900 mb-4 flex items-center gap-2">
-                    <ListChecks className="w-5 h-5 text-primary-600" /> Entry Requirements
-                  </h3>
-                  <div className="bg-slate-50 rounded-2xl border border-gray-100 p-5 space-y-3">
-                    {selectedCourse.missingInformation?.length > 0 && (
-                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 font-medium">
-                        <strong>Information needed:</strong>{" "}
-                        {selectedCourse.missingInformation.join(", ")}
-                      </div>
-                    )}
-                    {selectedCourse.missingRequirements?.length > 0 && (
-                      <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700 font-medium">
-                        {selectedCourse.missingRequirements.join(", ")}
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.openEntry && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Open entry — no admission requirements.</span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.olPasses != null && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.entryRequirements.olPasses}+ O/L passes required</span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.olMandatorySubjects?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Mandatory subjects: <strong className="text-gray-900">{selectedCourse.entryRequirements.olMandatorySubjects.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.alStream && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>A/L Stream: <strong className="text-gray-900">{selectedCourse.entryRequirements.alStream}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.alPasses != null && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.entryRequirements.alPasses}+ A/L passes required</span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.alMandatorySubjects?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Mandatory A/L subjects: <strong className="text-gray-900">{selectedCourse.entryRequirements.alMandatorySubjects.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.alSubjectCombinations?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>
-                          Accepted A/L combinations:{" "}
-                          <strong className="text-gray-900">
-                            {selectedCourse.entryRequirements.alSubjectCombinations
-                              .map((combo) => combo.join(" + "))
-                              .join("; ")}
-                          </strong>
-                        </span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.gpa != null && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Minimum GPA: <strong className="text-gray-900">{selectedCourse.entryRequirements.gpa}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.requiredField && selectedCourse.entryRequirements.requiredField !== "Any" && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Required field: <strong className="text-gray-900">{selectedCourse.entryRequirements.requiredField}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements?.otherRequirements && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>{selectedCourse.entryRequirements.otherRequirements}</span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements.qualificationTypes?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Accepted types: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationTypes.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements.qualificationNames?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Recognizes: <strong className="text-gray-900">{selectedCourse.entryRequirements.qualificationNames.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements.acceptedAwardingBodies?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Accepted awarding bodies: <strong className="text-gray-900">{selectedCourse.entryRequirements.acceptedAwardingBodies.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements.minCredits != null && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Minimum credits: <strong className="text-gray-900">{selectedCourse.entryRequirements.minCredits}</strong></span>
-                      </div>
-                    )}
-                    {selectedCourse.entryRequirements.acceptedQualificationLevels?.length > 0 && (
-                      <div className="flex items-start gap-3 text-sm text-gray-700 font-medium">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
-                        <span>Accepted qualification levels: <strong className="text-gray-900">{selectedCourse.entryRequirements.acceptedQualificationLevels.join(", ")}</strong></span>
-                      </div>
-                    )}
-                    {!selectedCourse.entryRequirements?.openEntry && !hasSelectedRequirements && (
-                      <p className="text-sm text-gray-500 font-medium">Admission requirements are not configured.</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Skills & Match Reason */}
-                <div className="space-y-8">
-                  <div>
-                    <h3 className="text-base font-extrabold text-gray-900 mb-4 flex items-center gap-2">
-                      <Award className="w-5 h-5 text-primary-600" /> Accepted Fields / Skills
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {!selectedCourse.entryRequirements?.acceptsAnyField &&
-                      selectedCourse.entryRequirements?.acceptedFields?.some((f) => f && f !== "Any")
-                        ? selectedCourse.entryRequirements.acceptedFields
-                            .filter((f) => f && f !== "Any")
-                            .map((f) => (
-                            <span key={f} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border-2 border-gray-100 text-gray-700 shadow-sm">
-                              {f}
-                            </span>
-                          ))
-                        : <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border-2 border-gray-100 text-gray-700 shadow-sm">Any field accepted</span>
-                      }
-                    </div>
-                  </div>
-
-                  {selectedCourse.matchedBecause?.length > 0 && (
-                    <div>
-                      <h3 className="text-base font-extrabold text-gray-900 mb-3 flex items-center gap-2">
-                        <Star className="w-5 h-5 text-amber-500" /> Why this matches you
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedCourse.matchedBecause.map((reason, idx) => (
-                          <span key={idx} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            {reason}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Close CTA */}
-              <div className="pt-4 border-t border-gray-100">
-                <button
-                  onClick={() => setSelectedCourse(null)}
-                  className="w-full py-4 rounded-xl bg-gray-900 text-white font-bold hover:bg-black transition-all hover:-translate-y-0.5 shadow-lg shadow-gray-900/20"
-                >
-                  Close Details
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

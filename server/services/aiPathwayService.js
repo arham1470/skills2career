@@ -391,7 +391,7 @@ async function rankCoursesWithAi({
         aiReason:
           typeof rec.reason === "string" && rec.reason.trim()
             ? rec.reason.trim()
-            : "Recommended by AI based on your goals and eligibility.",
+            : "Recommended by CareerBridge Advisor based on your goals and eligibility.",
       });
     }
   }

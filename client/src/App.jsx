@@ -17,6 +17,7 @@ import Chat from "./pages/Chat";
 import ChatInterface from "./components/chat/ChatInterface";
 import CareerPathway from "./pages/CareerPathway";
 import CareerPathwayResults from "./pages/CareerPathwayResults";
+import CareerPathwayCourseDetails from "./pages/CareerPathwayCourseDetails";
 
 // Lazy Loaded Layouts & Heavy Pages
 const SeekerLayout = React.lazy(() => import("./layouts/SeekerLayout"));
@@ -74,6 +75,8 @@ function App() {
             <Route path="/internships" element={<BrowseInternships />} />
             <Route path="/career-pathway" element={<CareerPathway />} />
             <Route path="/career-pathway/results" element={<CareerPathwayResults />} />
+            <Route path="/career-pathway/course/:id" element={<CareerPathwayCourseDetails />} />
+            <Route path="/career-pathway/course" element={<CareerPathwayCourseDetails />} />
 
             {/* Seeker Routes */}
             <Route element={<ProtectedRoute allowedRoles={["seeker"]} />}>
