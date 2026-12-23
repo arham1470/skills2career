@@ -33,10 +33,17 @@ const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 
+const allowedOrigins =
+  process.env.NODE_ENV === "production"
+    ? process.env.CLIENT_URL
+      ? [process.env.CLIENT_URL]
+      : false
+    : ["http://localhost:5173", "http://127.0.0.1:5173"];
+
 // Socket.io Setup
 const { Server } = require("socket.io");
 const io = new Server(server, {
-  cors: { origin: process.env.CLIENT_URL, credentials: true }
+  cors: { origin: allowedOrigins, credentials: true },
 });
 setupSocket(io);
 
@@ -53,7 +60,7 @@ app.use(
         scriptSrc: ["'self'", "'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:", "http:", "blob:"],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", "ws:", "wss:"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
@@ -63,10 +70,12 @@ app.use(
   })
 );
 
-app.use(cors({ 
-  origin: process.env.NODE_ENV === "production" ? process.env.CLIENT_URL : ["http://localhost:5173", "http://127.0.0.1:5173"], 
-  credentials: true 
-}));
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "10kb" })); // Prevent large payload attacks
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
@@ -92,6 +101,19 @@ app.use("/api/institutions", institutionRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/career-pathway", careerPathwayRoutes);
 app.use("/api/pathway-relationships", pathwayRelationshipRoutes);
+
+// Serve frontend static assets in production
+if (process.env.NODE_ENV === "production") {
+  const clientDistPath = path.join(__dirname, "../client/dist");
+  app.use(express.static(clientDistPath));
+
+  app.get("*", (req, res, next) => {
+    if (req.originalUrl.startsWith("/api")) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, "index.html"));
+  });
+}
 
 // Error Handling
 app.use(notFound);

@@ -9,9 +9,17 @@ export const useSocket = (token) => {
   useEffect(() => {
     if (!token) return;
 
-    socketRef.current = io("http://localhost:5000", {
+    const apiUrl = import.meta.env.VITE_API_URL;
+    const socketUrl =
+      apiUrl && apiUrl.startsWith("http")
+        ? apiUrl.replace(/\/api$/, "").replace(/\/$/, "")
+        : import.meta.env.PROD
+          ? window.location.origin
+          : "http://localhost:5000";
+
+    socketRef.current = io(socketUrl, {
       auth: { token },
-      transports: ["websocket"],
+      transports: ["websocket", "polling"],
     });
 
     const socket = socketRef.current;
