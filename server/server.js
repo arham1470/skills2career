@@ -7,7 +7,6 @@ const path = require("path");
 const connectDB = require("./config/db");
 const { notFound, errorHandler } = require("./middleware/error");
 const { apiLimiter, authLimiter } = require("./middleware/rateLimit");
-const setupSocket = require("./socket/index");
 
 // Routes
 const healthRoutes = require("./routes/health");
@@ -40,13 +39,6 @@ const allowedOrigins =
       : false
     : ["http://localhost:5173", "http://127.0.0.1:5173"];
 
-// Socket.io Setup
-const { Server } = require("socket.io");
-const io = new Server(server, {
-  cors: { origin: allowedOrigins, credentials: true },
-});
-setupSocket(io);
-
 connectDB();
 
 // Security Middleware
@@ -60,7 +52,7 @@ app.use(
         scriptSrc: ["'self'", "'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:", "http:", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:"],
+        connectSrc: ["'self'"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],

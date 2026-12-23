@@ -4,12 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import { Send, ArrowLeft, User, CheckCheck, Briefcase, Trash2 } from "lucide-react";
 import api from "../../utils/api";
 import { useAuth } from "../../context/AuthContext";
-import { useSocket } from "../../hooks/useSocket";
 
 const ChatInterface = ({ className = "" }) => {
   const { user } = useAuth();
-  const token = localStorage.getItem("token");
-  const { socket, onlineUsers } = useSocket(token);
   const [searchParams] = useSearchParams();
   const initialConvId = searchParams.get("convId");
 
@@ -18,102 +15,101 @@ const ChatInterface = ({ className = "" }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
-  const [typing, setTyping] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);
+  const [sending, setSending] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, convId: null });
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
-  const typingTimeoutRef = useRef(null);
 
-  // Fetch Conversations
+  // Fetch Conversations (+ poll every 10s for updates)
   useEffect(() => {
+    let isMounted = true;
     const fetchConvs = async () => {
       try {
         const res = await api.get("/chat/conversations");
+        if (!isMounted) return;
         setConversations(res.data.conversations);
         if (initialConvId) {
           const target = res.data.conversations.find(c => c._id === initialConvId);
           if (target) selectConversation(target);
         }
       } catch (err) { console.error(err); }
-      finally { setLoading(false); }
+      finally { if (isMounted) setLoading(false); }
     };
     fetchConvs();
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.get("/chat/conversations");
+        if (isMounted) setConversations(res.data.conversations);
+      } catch (err) { console.error(err); }
+    }, 10000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [initialConvId]);
 
-  // Fetch Messages & Join Room
+  // Fetch Messages
   const selectConversation = async (conv) => {
     setActiveConv(conv);
     try {
       const res = await api.get(`/chat/messages/${conv._id}`);
       setMessages(res.data.messages);
-      socket?.emit("joinRoom", conv._id);
-      socket?.emit("markRead", { conversationId: conv._id });
     } catch (err) { console.error(err); }
   };
 
-  // Re-join room if socket connects after activeConv is set (fixes stale closure on employer navigation)
+  // Poll active conversation messages every 4s
   useEffect(() => {
-    if (socket && activeConv) {
-      socket.emit("joinRoom", activeConv._id);
-    }
-  }, [socket, activeConv]);
+    if (!activeConv?._id) return;
+    let isMounted = true;
 
-  // Socket Listeners
-  useEffect(() => {
-    if (!socket) return;
-    socket.on("newMessage", (msg) => {
-      if (activeConv && String(msg.conversation) === String(activeConv._id)) {
-        setMessages(prev => [...prev, msg]);
-        socket.emit("markRead", { conversationId: activeConv._id });
-      }
-      setConversations(prev => prev.map(c => String(c._id) === String(msg.conversation) ? { ...c, lastMessage: msg.text, updatedAt: new Date() } : c));
-    });
-    socket.on("userTyping", ({ userId }) => {
-      if (activeConv && activeConv.participants.some(p => String(p._id) === String(userId))) setIsTyping(true);
-    });
-    socket.on("userStopTyping", () => setIsTyping(false));
-    socket.on("messagesRead", ({ userId }) => {
-      if (activeConv && activeConv.participants.some(p => String(p._id) === String(userId))) {
-        setMessages(prev => prev.map(m => ({ ...m, read: true })));
-      }
-    });
-    return () => {
-      socket.off("newMessage");
-      socket.off("userTyping");
-      socket.off("userStopTyping");
-      socket.off("messagesRead");
+    const pollMessages = async () => {
+      try {
+        const res = await api.get(`/chat/messages/${activeConv._id}`);
+        if (isMounted) {
+          setMessages(res.data.messages);
+        }
+      } catch (err) { console.error(err); }
     };
-  }, [socket, activeConv]);
+
+    const interval = setInterval(pollMessages, 4000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [activeConv?._id]);
 
   // Auto scroll (container-level only)
   useEffect(() => {
     if (messagesContainerRef.current && messagesEndRef.current) {
       messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
     }
-  }, [messages, isTyping]);
+  }, [messages]);
 
-  // Typing handler
-  const handleInputChange = (e) => {
-    setInput(e.target.value);
-    if (!typing && activeConv) {
-      setTyping(true);
-      socket?.emit("typing", { conversationId: activeConv._id });
-    }
-    clearTimeout(typingTimeoutRef.current);
-    typingTimeoutRef.current = setTimeout(() => {
-      setTyping(false);
-      socket?.emit("stopTyping", { conversationId: activeConv._id });
-    }, 2000);
-  };
-
-  const sendMessage = (e) => {
+  const sendMessage = async (e) => {
     e.preventDefault();
-    if (!input.trim() || !activeConv) return;
-    socket?.emit("sendMessage", { conversationId: activeConv._id, text: input.trim() });
+    const text = input.trim();
+    if (!text || !activeConv || sending) return;
+    setSending(true);
     setInput("");
-    setTyping(false);
-    socket?.emit("stopTyping", { conversationId: activeConv._id });
+    try {
+      const res = await api.post(`/chat/messages/${activeConv._id}`, { text });
+      const newMsg = res.data.message;
+      setMessages(prev => [...prev, newMsg]);
+      setConversations(prev =>
+        prev.map(c =>
+          String(c._id) === String(activeConv._id)
+            ? { ...c, lastMessage: newMsg.text, updatedAt: newMsg.createdAt }
+            : c
+        )
+      );
+    } catch (err) {
+      console.error("Failed to send message:", err);
+      setInput(text);
+    } finally {
+      setSending(false);
+    }
   };
 
   const getOtherUser = (conv) => {
@@ -153,7 +149,6 @@ const ChatInterface = ({ className = "" }) => {
           ) : (
             conversations.map(conv => {
               const other = getOtherUser(conv);
-              const isOnline = onlineUsers.includes(String(other._id));
               return (
                 <div
                   key={conv._id}
@@ -168,7 +163,6 @@ const ChatInterface = ({ className = "" }) => {
                         {(other.name || other.email).charAt(0).toUpperCase()}
                       </div>
                     )}
-                    {isOnline && <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-gray-900 truncate">{other.name || other.email}</p>
@@ -246,13 +240,6 @@ const ChatInterface = ({ className = "" }) => {
                   </div>
                 );
               })}
-              {isTyping && (
-                <div className="flex justify-start mb-3">
-                  <div className="bg-white px-4 py-2.5 rounded-2xl rounded-bl-sm border border-gray-200 shadow-sm">
-                    <span className="text-xs text-gray-500 italic">Typing...</span>
-                  </div>
-                </div>
-              )}
               <div ref={messagesEndRef} />
             </div>
 
@@ -261,11 +248,11 @@ const ChatInterface = ({ className = "" }) => {
               <input
                 type="text"
                 value={input}
-                onChange={handleInputChange}
+                onChange={(e) => setInput(e.target.value)}
                 placeholder="Type a message..."
                 className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm"
               />
-              <button type="submit" disabled={!input.trim()} className="bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white p-2.5 rounded-full transition-colors shadow-sm">
+              <button type="submit" disabled={!input.trim() || sending} className="bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white p-2.5 rounded-full transition-colors shadow-sm">
                 <Send className="w-5 h-5" />
               </button>
             </form>

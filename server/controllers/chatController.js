@@ -63,10 +63,44 @@ exports.getMessages = async (req, res) => {
     if (!conv || !conv.participants.includes(req.user.id)) {
       return res.status(403).json({ message: "Access denied" });
     }
+    await Message.updateMany(
+      { conversation: convId, sender: { $ne: req.user.id }, read: false },
+      { read: true }
+    );
     const messages = await Message.find({ conversation: convId }).sort({ createdAt: 1 });
     res.status(200).json({ messages });
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch messages", error: error.message });
+  }
+};
+
+exports.sendMessage = async (req, res) => {
+  try {
+    const { convId } = req.params;
+    const text = req.body.text?.trim();
+    if (!text) {
+      return res.status(400).json({ message: "Message text is required" });
+    }
+
+    const conv = await Conversation.findById(convId);
+    if (!conv || !conv.participants.includes(req.user.id)) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const message = await Message.create({
+      conversation: convId,
+      sender: req.user.id,
+      text,
+    });
+
+    await Conversation.findByIdAndUpdate(convId, {
+      lastMessage: text,
+      updatedAt: new Date(),
+    });
+
+    res.status(201).json({ message });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to send message", error: error.message });
   }
 };
 
