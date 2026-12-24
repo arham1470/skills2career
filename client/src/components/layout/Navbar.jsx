@@ -58,7 +58,15 @@ const Navbar = () => {
         <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${navBg}`}>
             <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16 md:h-20">
-                    <Link to="/" className="flex items-center group">
+                    <Link
+                        to="/#hero"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            scrollToSection('hero');
+                            setMobileMenuOpen(false);
+                        }}
+                        className="flex items-center group"
+                    >
                         <img src={logo} alt="Skills2Career" className="h-20 md:h-32 w-auto object-contain" />
                     </Link>
 
