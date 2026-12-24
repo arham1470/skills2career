@@ -239,45 +239,61 @@ const CareerPathwayResults = () => {
 
         {/* Pathway Category Tabs */}
         {(results.length > 0 || allLevelsResults.length > 0 || needsInfoResults.length > 0) && (
-          <div className="bg-white/90 backdrop-blur-xl rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-4 space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-center gap-2 px-2">
-              <div className="p-2 bg-primary-100 rounded-lg text-primary-600">
-                <Filter className="w-4 h-4" />
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-sm p-4 sm:p-5 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-primary-50 border border-primary-100 text-primary-600 flex items-center justify-center shrink-0">
+                  <Filter className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 leading-tight">
+                    Pathway Categories
+                  </h3>
+                  <p className="text-xs text-gray-500 hidden sm:block">
+                    Filter courses by eligibility and pathway fit
+                  </p>
+                </div>
               </div>
-              <span className="text-sm font-bold text-gray-700">
-                Pathway Categories
+              <span className="text-xs font-medium text-gray-500 tabular-nums">
+                {filteredResults.length} showing
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="bg-gray-100/80 border border-gray-200/70 p-1.5 rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-1.5">
               {[
                 { id: "recommended", label: "Recommended Next Steps", count: recommendedResults.length },
                 { id: "eligible", label: "All Eligible Courses", count: allEligibleResults.length },
                 { id: "alternatives", label: "Alternative Pathways", count: alternativeResults.length },
                 { id: "needs_info", label: "Needs Information", count: needsInfoResults.length },
                 { id: "all_levels", label: "All Courses (Status)", count: allLevelsResults.length },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveCategory(tab.id)}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold transition-all inline-flex items-center gap-2 border ${
-                    activeCategory === tab.id
-                      ? "bg-primary-600 text-white border-primary-600 shadow-md shadow-primary-600/20"
-                      : "bg-slate-50 text-gray-600 border-gray-200 hover:bg-slate-100"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs ${
-                      activeCategory === tab.id
-                        ? "bg-white/20 text-white"
-                        : "bg-gray-200 text-gray-700"
+              ].map((tab, idx) => {
+                const isActive = activeCategory === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveCategory(tab.id)}
+                    className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-left text-xs sm:text-sm font-semibold transition-all ${
+                      idx === 4 ? "sm:col-span-2 lg:col-span-1" : ""
+                    } ${
+                      isActive
+                        ? "bg-primary-600 text-white shadow-sm"
+                        : "text-gray-600 hover:text-gray-900 hover:bg-white/80"
                     }`}
                   >
-                    {tab.count}
-                  </span>
-                </button>
-              ))}
+                    <span className="leading-snug">{tab.label}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-lg text-xs tabular-nums font-bold shrink-0 ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-white text-gray-700 border border-gray-200/80"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
