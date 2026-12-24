@@ -357,17 +357,17 @@ const CareerPathway = () => {
           {/* Main Form */}
           <div className="lg:col-span-2 space-y-4 sm:space-y-6">
             {/* Mode Switcher */}
-            <div className="bg-white/90 backdrop-blur-xl rounded-2xl border border-white shadow-lg shadow-gray-200/40 p-1.5 sm:p-2 grid grid-cols-2 sm:inline-flex w-full sm:w-auto gap-1.5 sm:gap-2">
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-1.5 grid grid-cols-2 sm:inline-flex w-full sm:w-auto gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   setMode("ai");
                   setApiError("");
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                className={`inline-flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   mode === "ai"
-                    ? "bg-primary-600 text-white shadow-md shadow-primary-600/25"
-                    : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-primary-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                 }`}
               >
                 <Bot className="w-4 h-4 shrink-0" />
@@ -379,10 +379,10 @@ const CareerPathway = () => {
                   setMode("manual");
                   setApiError("");
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                className={`inline-flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   mode === "manual"
-                    ? "bg-primary-600 text-white shadow-md shadow-primary-600/25"
-                    : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-primary-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                 }`}
               >
                 <SlidersHorizontal className="w-4 h-4 shrink-0" />
@@ -391,29 +391,33 @@ const CareerPathway = () => {
             </div>
 
             {mode === "ai" && (
-              <div className="bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-white shadow-xl shadow-gray-200/50 p-5 sm:p-8 space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                  <div className="hidden sm:flex w-16 h-16 rounded-2xl bg-white border border-gray-100 items-center justify-center shadow-md shadow-primary-500/10 shrink-0 overflow-hidden p-2">
+              <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-sm p-5 sm:p-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="flex items-start gap-4 pb-5 border-b border-gray-100">
+                  <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-primary-50 border border-primary-100 items-center justify-center shrink-0 overflow-hidden p-2.5">
                     <img
                       src={logoOnly}
                       alt="CareerBridge Advisor"
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <div className="min-w-0">
-                    <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+                  <div className="min-w-0 space-y-1">
+                    <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-primary-600">
+                      AI Pathway Matching
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
                       Describe Your Background &amp; Goals
                     </h2>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                       Tell CareerBridge Advisor your current qualification, subjects or GPA, and career interest. We will match you with accurate, verified courses in our database.
                     </p>
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <label htmlFor="ai-pathway-input" className="block text-sm font-bold text-gray-700">
-                      Your Education &amp; Career Input <span className="text-xs font-normal text-gray-400">(click &amp; edit with your details)</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="ai-pathway-input" className="block text-sm font-semibold text-gray-800">
+                      Your Education &amp; Career Input{" "}
+                      <span className="text-xs font-normal text-gray-400">(click &amp; edit with your details)</span>
                     </label>
                     {aiPrompt && (
                       <button
@@ -423,7 +427,7 @@ const CareerPathway = () => {
                           setApiError("");
                           aiInputRef.current?.focus();
                         }}
-                        className="text-xs font-semibold text-gray-500 hover:text-primary-600 transition-colors"
+                        className="text-xs font-medium text-gray-500 hover:text-primary-600 px-2.5 py-1 rounded-lg hover:bg-primary-50 transition-colors"
                       >
                         Clear
                       </button>
@@ -437,16 +441,16 @@ const CareerPathway = () => {
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     placeholder="Example: I finished my A/Ls in Physical Science with 3 passes (Combined Maths, Physics, Chemistry) and I want to study Software Engineering or Computer Science..."
-                    className="w-full rounded-2xl border-2 border-gray-200 bg-white px-3.5 py-3 sm:px-4 sm:py-3.5 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/10 transition-all resize-y"
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white px-4 py-3.5 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/15 transition-all resize-y"
                   />
-                  <div className="flex flex-wrap justify-between items-center gap-1 mt-2 text-xs text-gray-400">
+                  <div className="flex flex-wrap justify-between items-center gap-2 pt-0.5 text-xs text-gray-400">
                     <span>Matches only verified courses stored in our database</span>
-                    <span>{aiPrompt.length}/2000</span>
+                    <span className="tabular-nums font-medium">{aiPrompt.length}/2000</span>
                   </div>
                 </div>
 
-                <div>
-                  <span className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2.5">
+                <div className="space-y-2.5">
+                  <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
                     Sample Templates (click to load &amp; edit)
                   </span>
                   <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
@@ -461,10 +465,10 @@ const CareerPathway = () => {
                             setApiError("");
                             aiInputRef.current?.focus();
                           }}
-                          className={`px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-bold border transition-colors text-left ${
+                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors text-left ${
                             isSelected
                               ? "bg-primary-600 text-white border-primary-600 shadow-sm"
-                              : "bg-primary-50 text-primary-700 border-primary-100 hover:bg-primary-100"
+                              : "bg-white text-gray-700 border-gray-200 hover:border-primary-300 hover:bg-primary-50/60 hover:text-primary-700"
                           }`}
                         >
                           {example.label}
@@ -480,19 +484,16 @@ const CareerPathway = () => {
                   </div>
                 )}
 
-                <div className="flex justify-end pt-1 sm:pt-2">
+                <div className="flex justify-end pt-2 border-t border-gray-100">
                   <Button
                     variant="primary"
                     onClick={handleAiFindCourses}
                     disabled={!aiPrompt.trim() || loading}
-                    className={`group relative overflow-hidden px-6 py-3.5 sm:px-8 sm:py-4 text-sm sm:text-base font-bold shadow-xl shadow-primary-600/30 hover:shadow-2xl hover:shadow-primary-600/40 hover:-translate-y-1 transition-all duration-300 rounded-xl w-full sm:w-auto disabled:hover:translate-y-0 disabled:hover:shadow-none ${
+                    className={`group px-6 py-3.5 sm:px-7 text-sm sm:text-base font-semibold bg-primary-600 hover:bg-primary-700 shadow-sm hover:shadow-md transition-all duration-200 rounded-xl w-full sm:w-auto disabled:hover:shadow-none ${
                       loading ? "disabled:opacity-90 cursor-wait" : "disabled:opacity-50"
                     }`}
                   >
-                    {loading && (
-                      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse pointer-events-none" />
-                    )}
-                    <span className="relative z-10 flex items-center justify-center">
+                    <span className="flex items-center justify-center">
                       {loading ? (
                         <span className="inline-flex items-center justify-center gap-2.5">
                           <Loader2 className="w-5 h-5 animate-spin shrink-0" />
@@ -504,7 +505,7 @@ const CareerPathway = () => {
                           </span>
                         </span>
                       ) : (
-                        <>Find Courses with CareerBridge <Sparkles className="w-5 h-5 ml-2 transition-transform group-hover:scale-110" /></>
+                        <>Find Courses with CareerBridge <Sparkles className="w-4 h-4 ml-2 transition-transform group-hover:scale-110" /></>
                       )}
                     </span>
                   </Button>
