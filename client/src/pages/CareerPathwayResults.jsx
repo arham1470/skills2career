@@ -170,50 +170,69 @@ const CareerPathwayResults = () => {
         
         {/* AI Pathway Summary */}
         {aiPowered && aiSummary && (
-          <div className="bg-gradient-to-br from-primary-50/95 via-white/95 to-indigo-50/95 backdrop-blur-xl rounded-3xl border border-primary-100 shadow-xl shadow-primary-500/10 p-6 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-600 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
-                <Bot className="w-5 h-5" />
-              </div>
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-gray-900">CareerBridge Advisor</h2>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary-100 text-primary-700">
-                    <Sparkles className="w-3 h-3" /> Database Verified
-                  </span>
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200/80 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Header Bar */}
+            <div className="px-5 py-4 sm:px-7 sm:py-5 border-b border-gray-100 bg-gray-50/60 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5" />
                 </div>
-                <p className="text-sm text-gray-700 leading-relaxed">{aiSummary}</p>
-
-                {(extractedProfile || preferences?.careerGoal) && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {extractedProfile?.currentQualification && (
-                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
-                        Qualification: {extractedProfile.currentQualification}
-                      </span>
-                    )}
-                    {extractedProfile?.alStream && (
-                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
-                        Stream: {extractedProfile.alStream}
-                      </span>
-                    )}
-                    {extractedProfile?.fieldOfStudy && extractedProfile.fieldOfStudy !== "Any" && (
-                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
-                        Field: {extractedProfile.fieldOfStudy}
-                      </span>
-                    )}
-                    {extractedProfile?.gpa != null && (
-                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-700">
-                        GPA: {extractedProfile.gpa}
-                      </span>
-                    )}
-                    {preferences?.careerGoal && (
-                      <span className="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 border border-indigo-100 text-indigo-700">
-                        Goal: {preferences.careerGoal}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">
+                    CareerBridge Advisor
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Personalized Pathway Analysis
+                  </p>
+                </div>
               </div>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-100">
+                <Sparkles className="w-3.5 h-3.5" />
+                Database Verified
+              </span>
+            </div>
+
+            {/* Summary & Extracted Profile */}
+            <div className="p-5 sm:p-7 space-y-5">
+              <p className="text-sm sm:text-base text-gray-700 leading-relaxed text-justify">
+                {aiSummary}
+              </p>
+
+              {(extractedProfile || preferences?.careerGoal) && (
+                <div className="pt-4 border-t border-gray-100 flex flex-wrap gap-2">
+                  {extractedProfile?.currentQualification && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs bg-gray-50 border border-gray-200/80 text-gray-700">
+                      <span className="text-gray-500 font-medium">Qualification:</span>
+                      <span className="font-semibold text-gray-900">{extractedProfile.currentQualification}</span>
+                    </span>
+                  )}
+                  {extractedProfile?.alStream && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs bg-gray-50 border border-gray-200/80 text-gray-700">
+                      <span className="text-gray-500 font-medium">Stream:</span>
+                      <span className="font-semibold text-gray-900">{extractedProfile.alStream}</span>
+                    </span>
+                  )}
+                  {extractedProfile?.fieldOfStudy && extractedProfile.fieldOfStudy !== "Any" && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs bg-gray-50 border border-gray-200/80 text-gray-700">
+                      <span className="text-gray-500 font-medium">Field:</span>
+                      <span className="font-semibold text-gray-900">{extractedProfile.fieldOfStudy}</span>
+                    </span>
+                  )}
+                  {extractedProfile?.gpa != null && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs bg-gray-50 border border-gray-200/80 text-gray-700">
+                      <span className="text-gray-500 font-medium">GPA:</span>
+                      <span className="font-semibold text-gray-900">{extractedProfile.gpa}</span>
+                    </span>
+                  )}
+                  {preferences?.careerGoal && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs bg-primary-50 border border-primary-100 text-primary-700">
+                      <span className="text-primary-600 font-medium">Goal:</span>
+                      <span className="font-semibold">{preferences.careerGoal}</span>
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
