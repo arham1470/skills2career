@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { BookOpen, Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, Clock, Sparkles, Bot } from "lucide-react";
+import { Building2, ArrowLeft, GraduationCap, AlertCircle, Lightbulb, Filter, Star, SearchX, Clock, Sparkles, Bot } from "lucide-react";
+import logoOnly from "../assets/logo-only.png";
 import Button from "../components/ui/Button";
 import { sortAwardLevels } from "../utils/pathwaySorting";
 
@@ -148,19 +149,47 @@ const CareerPathwayResults = () => {
             <ArrowLeft className="w-4 h-4" /> Back to Career Pathway
           </button>
           
-          <div className="flex flex-col md:flex-row md:items-center gap-6">
-            <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-white/20 shrink-0 self-start">
-              <BookOpen className="w-8 h-8 text-white" />
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+              <div className="bg-white p-2.5 rounded-2xl shadow-lg border border-white/20 w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shrink-0 self-center sm:self-auto">
+                <img
+                  src={logoOnly}
+                  alt="CareerBridge"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <span className="inline-block text-xs font-semibold uppercase tracking-wider text-primary-200">
+                  CareerBridge Pathway Results
+                </span>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight">
+                  Your Academic Pathways
+                </h1>
+                <p className="text-sm sm:text-base text-primary-100/90 max-w-2xl leading-relaxed">
+                  {filteredResults.length > 0
+                    ? `Showing ${filteredResults.length} course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
+                    : "Explore your eligible pathways, alternatives, and courses needing additional information."}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl md:text-4xl font-extrabold text-white mb-2 tracking-tight drop-shadow-md">
-                Your Academic Pathways
-              </h1>
-              <p className="text-base text-primary-100 max-w-2xl font-medium">
-                {filteredResults.length > 0
-                  ? `Showing ${filteredResults.length} course${filteredResults.length !== 1 ? "s" : ""} for ${formData.currentQualification || "your"} holders.`
-                  : "Explore your eligible pathways, alternatives, and courses needing additional information."}
-              </p>
+
+            <div className="grid grid-cols-2 gap-3 sm:w-auto shrink-0">
+              <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 min-w-[130px]">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-primary-200">
+                  Showing
+                </span>
+                <span className="block text-xl sm:text-2xl font-bold text-white tabular-nums mt-0.5">
+                  {filteredResults.length}
+                </span>
+              </div>
+              <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl px-4 py-3 min-w-[140px]">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-primary-200">
+                  Qualification
+                </span>
+                <span className="block text-sm sm:text-base font-bold text-white truncate mt-1">
+                  {formData.currentQualification || extractedProfile?.currentQualification || "All Levels"}
+                </span>
+              </div>
             </div>
           </div>
         </div>
