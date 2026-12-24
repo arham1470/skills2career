@@ -5,7 +5,7 @@ import Button from "../ui/Button";
 
 const Hero = () => {
   return (
-    <section id="hero" className="relative pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden">
+    <section id="hero" className="relative min-h-screen min-h-[100dvh] flex items-center pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden">
       {/* Background Image & Overlays */}
       <div className="absolute inset-0 z-0">
         <img
@@ -19,7 +19,7 @@ const Hero = () => {
         <div className="absolute inset-0 bg-primary-900/20 mix-blend-overlay"></div>
       </div>
 
-      <div className="relative z-10 max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 w-full max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Text Content */}
           <div className="space-y-8 animate-fade-up">
